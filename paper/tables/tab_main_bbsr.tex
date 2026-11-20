@@ -1,0 +1,28 @@
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Bhubaneswar speed and congestion: mean over seeds. $\Delta$ and significance in Table~\ref{tab:stats_bbsr}.}
+\label{tab:main_bbsr}
+\setlength{\tabcolsep}{3pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrrrr}
+\toprule
+Model & MAE (sd) & RMSE & $R^2$ & F1 & Bal.acc & Param. \\
+\midrule
+Persistence & 2.074 & 3.828 & 0.8145 & -- & -- & -- \\
+Historical average & 0.962 & 1.857 & 0.9563 & -- & -- & -- \\
+Linear AR (VAR-style) & 1.008 (0.015) & 1.880 & 0.9553 & 0.692 & 0.814 & 3,192 \\
+LSTM & 0.953 (0.001) & 1.848 & 0.9568 & 0.667 & 0.822 & 35,300 \\
+GRU & 0.952 (0.000) & 1.849 & 0.9567 & 0.662 & 0.821 & 33,188 \\
+Multi-scale TCN & 0.957 (0.001) & 1.850 & 0.9567 & 0.635 & 0.810 & 45,479 \\
+Temporal Transformer & 0.956 (0.003) & 1.852 & 0.9566 & 0.672 & 0.821 & 45,988 \\
+STGCN* & 0.954 (0.000) & 1.849 & 0.9567 & 0.640 & 0.812 & 45,480 \\
+AGCRN* & 0.955 (0.002) & 1.850 & 0.9567 & 0.671 & 0.823 & 50,725 \\
+Graph WaveNet* & 0.955 (0.003) & 1.849 & 0.9567 & 0.644 & 0.815 & 56,680 \\
+ASTGCN* & 0.956 (0.000) & 1.851 & 0.9566 & 0.638 & 0.811 & 57,701 \\
+STAEformer* & 0.959 (0.003) & 1.852 & 0.9566 & 0.661 & 0.816 & 57,189 \\
+Context + static graph & 0.953 (0.002) & 1.857 & 0.9563 & 0.713 & 0.823 & 48,646 \\
+DelhiST-Net (full) & 0.955 (0.003) & 1.865 & 0.9560 & 0.704 & 0.825 & 60,598 \\
+\bottomrule
+\end{tabular}}
+\end{table}

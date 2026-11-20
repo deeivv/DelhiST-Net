@@ -1,0 +1,22 @@
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Delhi probe volume and demand regime: mean over seeds.}
+\label{tab:main_delhi}
+\setlength{\tabcolsep}{3pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrrrr}
+\toprule
+Model & MAE (sd) & RMSE & $R^2$ & F1 & Bal.acc & Param. \\
+\midrule
+Historical average & 67.562 & 107.130 & 0.9240 & -- & -- & -- \\
+Persistence & 176.624 & 274.885 & 0.4999 & -- & -- & -- \\
+LSTM & 71.045 (1.665) & 111.368 & 0.9178 & 0.740 & 0.739 & 28,964 \\
+STGCN* & 70.094 (2.068) & 111.115 & 0.9182 & 0.725 & 0.721 & 39,144 \\
+AGCRN* & 71.074 (1.122) & 112.136 & 0.9168 & 0.735 & 0.737 & 41,189 \\
+ASTGCN* & 68.165 (0.033) & 105.900 & 0.9258 & 0.728 & 0.729 & 48,165 \\
+Context + static graph & 81.220 (5.941) & 125.992 & 0.8947 & 0.723 & 0.721 & 42,310 \\
+DelhiST-Net (full) & 79.571 (6.243) & 121.780 & 0.9016 & 0.743 & 0.741 & 51,062 \\
+\bottomrule
+\end{tabular}}
+\end{table}

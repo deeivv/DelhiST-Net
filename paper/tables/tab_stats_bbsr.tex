@@ -1,0 +1,28 @@
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Paired per-window comparison on the Bhubaneswar test block, on the seed-13 predictions (mean over seeds is in the main table).}
+\label{tab:stats_bbsr}
+\setlength{\tabcolsep}{3pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrr}
+\toprule
+Comparison & $\Delta$MAE & 95\% CI & $p_{\mathrm{W}}$ & $p_{\mathrm{DM}}$ \\
+\midrule
+STGCN* vs DelhiST-Net & +0.003 & [-0.006, +0.012] & 0.4552 & 0.4955 \\
+AGCRN* vs DelhiST-Net & +0.003 & [-0.005, +0.012] & 0.0547 & 0.4824 \\
+Graph WaveNet* vs DelhiST-Net & -0.000 & [-0.009, +0.009] & 0.0114 & 0.9562 \\
+ASTGCN* vs DelhiST-Net & +0.001 & [-0.009, +0.011] & 0.0282 & 0.8189 \\
+STAEformer* vs DelhiST-Net & +0.001 & [-0.008, +0.009] & 0.0379 & 0.8972 \\
+Context + static graph vs DelhiST-Net & +0.006 & [-0.000, +0.012] & 0.9130 & 0.0941 \\
+Historical average vs DelhiST-Net & -0.005 & [-0.013, +0.002] & 0.3870 & 0.2314 \\
+DelhiST-Net (static graph) vs DelhiST-Net & +0.006 & [-0.000, +0.012] & 0.9130 & 0.0941 \\
+DelhiST-Net (traffic-only dynamic) vs DelhiST-Net & +0.005 & [-0.002, +0.011] & 0.5418 & 0.1840 \\
+DelhiST-Net (dynamic, no context) vs DelhiST-Net & +0.001 & [-0.009, +0.011] & 0.0282 & 0.8189 \\
+DelhiST-Net (full) no anchoring vs DelhiST-Net & -0.172 & [-0.212, -0.133] & $2.4\times10^{-9}$ & $<10^{-12}$ \\
+DelhiST-Net (full) no profile anchor vs DelhiST-Net & -0.120 & [-0.164, -0.073] & $6.3\times10^{-6}$ & $3.1\times10^{-7}$ \\
+DelhiST-Net (full) no prior anchor vs DelhiST-Net & -0.007 & [-0.015, +0.001] & 0.0018 & 0.1024 \\
+\bottomrule
+\end{tabular}}
+\vspace{1pt}{\scriptsize $\Delta$MAE $=$ model $-$ baseline; negative is better. $p_{\mathrm{W}}$: Wilcoxon signed-rank; $p_{\mathrm{DM}}$: Diebold--Mariano.}
+\end{table}

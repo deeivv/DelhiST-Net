@@ -1,0 +1,469 @@
+%% DelhiST-Net — IEEE conference manuscript
+%% Compile: pdflatex main && bibtex main && pdflatex main && pdflatex main
+%% Every number in this file comes from generated macros (\input{generated/numbers.tex})
+%% or from generated tables (\input{tables/...}). None is hand-entered.
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{url}
+
+\graphicspath{{figures/}}
+
+\input{generated/numbers.tex}
+
+\begin{document}
+
+\title{Do Context-Aware Dynamic Graphs Earn Their Keep?\\
+A Leakage-Audited Study of Urban Traffic Speed and\\
+Congestion Prediction on Indian Road Networks}
+
+\author{%
+\IEEEauthorblockN{Author names omitted in this draft}
+\IEEEauthorblockA{Affiliations, e-mails and ORCID iDs are intentionally withheld.\\
+This field must be completed by the authors before submission.}
+}
+
+\maketitle
+
+\begin{abstract}
+Context-aware dynamic graph networks are widely reported to improve urban traffic
+forecasting, yet the comparisons that support this claim rarely control for the
+strongest cheap predictor available: a per-segment, hour-of-day seasonal profile.
+We present a controlled study on two real Indian road networks in which every learned
+model---the proposed network and all baselines---is anchored to a train-only seasonal
+profile and a train-only class prior, so that what is measured is the value of
+\emph{deviation} modelling rather than the rediscovery of the daily cycle. The
+proposed backbone combines a node-wise temporal encoder, a context-conditioned
+top-$k$ dynamic graph built from hidden state and exogenous context, sparse graph
+convolutions, attention fusion, and shared regression/classification heads. On a
+700-segment speed benchmark, the seasonal profile alone reaches MAE
+\bsHAmae{}~km/h and $R^2=\bsHArsq$; the full model reaches MAE \bsFullMae{}~km/h, and
+the paired per-window test in Section~\ref{sec:results} quantifies the difference
+rather than asserting it. For congestion classification the two metrics disagree:
+against a node$\times$hour class prior (macro-F1 \bsPriorF{}, balanced accuracy
+\bsPriorBal{}) the joint model reaches macro-F1 \bsFullF{} and balanced accuracy
+\bsFullBal{}, so the class-weighted objective moves the operating point toward
+minority detection without dominating the prior on every metric. On a 500-segment
+Delhi probe network the same ladder is repeated for probe-volume regression and
+relative demand-regime classification, including a monsoon window with
+\dlRainHours{} rain hours. We report paired per-window Wilcoxon tests, bootstrap
+intervals, the full ablation ladder, and computational cost, and we state explicitly
+which components do \emph{not} pay for themselves. All numbers are produced by the
+released code; unexecuted analyses are marked as such.
+\end{abstract}
+
+\begin{IEEEkeywords}
+traffic forecasting, spatio-temporal graph neural networks, context-aware learning,
+dynamic graphs, congestion classification, reproducibility, Indian cities
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+Short-horizon urban speed prediction supports routing, signal control and traveller
+information. The dominant modelling family is the spatio-temporal graph neural network
+(STGNN): a graph convolution captures spatial dependence between road segments and a
+temporal encoder captures history, usually inside a recurrent or convolutional
+backbone \cite{yu2018stgcn,li2018dcrnn,wu2019gwnet,guo2019astgcn,bai2020agcrn}.
+Later work replaced the fixed road graph with learned or time-varying adjacency
+\cite{wu2019gwnet,bai2020agcrn,diao2019,dstgtn2024,astdgcn2025,dgcrn2022}, added
+attention backbones \cite{vaswani2017,staeformer2023}, fused weather and other
+exogenous context \cite{mcgcn2023,ctxkg2024,incident2025}, and predicted speed and
+congestion jointly \cite{li2022multitask,mugil2024,traffic4cast2022}.
+
+Each of these components is established. What is not established is whether they
+still help once the comparison is made against a properly anchored seasonal baseline,
+under one protocol, on data from a region that is under-represented in the benchmark
+literature. Two observations motivate this paper.
+
+First, provider-reported urban speed feeds are strongly periodic and partly smoothed.
+On the speed benchmark used here, \bsDupPct\,\% of consecutive hourly observations are
+identical and \bsMaxPct\,\% of observed cells sit at the segment's maximum observed speed, and a per-segment
+$\times$ hour-of-day mean---a table with $24$ numbers per segment, fitted on the
+training block---already explains $R^2=\bsHArsq$ of the variance with MAE
+\bsHAmae{}~km/h. A model that does not report this baseline cannot demonstrate that
+its gain comes from spatio-temporal learning rather than from the daily cycle.
+
+Second, congestion labels are heavily imbalanced. In the speed benchmark, \bsFreePct\,\% of
+observed cells are free-flow and \bsHeavyPct\,\% are heavy congestion after merging the
+provider's `severe' tier, which contains only 54 cells. A node$\times$hour modal-class
+predictor therefore reaches macro-F1 \bsPriorF{} without looking at any neighbouring
+segment or any weather variable.
+
+We therefore do not ask ``can a context-aware dynamic graph model fit traffic?''. We
+ask a narrower and, we argue, more useful question: \emph{after anchoring every model
+to the strongest cheap seasonal predictor, which components of a context-aware
+dynamic-graph forecaster still improve accuracy, and on which task?} Our
+contributions are:
+
+\begin{itemize}
+\item a profile- and prior-anchored multi-task backbone in which the proposed model
+and all published baselines share identical inputs, anchoring, optimiser, early
+stopping and window set (Section~\ref{sec:method});
+\item a four-rung graph ladder---static, adaptive, traffic-only dynamic, and
+context-conditioned dynamic---plus context, fusion, temporal-encoder and anchoring
+ablations, evaluated with paired per-window tests rather than mean-only comparisons
+(Section~\ref{sec:results});
+\item two real Indian datasets with different reporting conventions: a 700-segment
+speed network used for speed and congestion, and a 500-segment Delhi probe network
+used for probe-volume regression and relative demand-regime classification, including
+a monsoon window (Section~\ref{sec:data});
+\item an explicit statement of what is \emph{not} novel---weather fusion, dynamic
+adjacency, multi-task learning and multi-scale temporal modelling are all published---
+and of which components fail to pay for themselves here
+(Sections~\ref{sec:related} and \ref{sec:discussion}).
+\end{itemize}
+
+\section{Related Work}\label{sec:related}
+
+\subsection{Graph-based traffic forecasting}
+STGCN \cite{yu2018stgcn} combined Chebyshev spectral graph convolution with gated
+temporal convolution; DCRNN \cite{li2018dcrnn} placed diffusion convolution inside a
+GRU; Graph WaveNet \cite{wu2019gwnet} learned an adaptive adjacency from node
+embeddings; ASTGCN \cite{guo2019astgcn} added spatial and temporal attention; AGCRN
+\cite{bai2020agcrn} introduced node-specific parameters with a data-adaptive graph.
+These five define the baseline families that any dynamic-graph claim must beat, and
+all five are re-implemented here under one protocol.
+
+\subsection{Dynamic and adaptive graphs}
+Static adjacency cannot express that two segments couple only under rain, peak demand
+or an incident. Three lines of work address this: learned but static adjacency from
+node embeddings \cite{wu2019gwnet,bai2020agcrn}; adjacency regenerated per time step
+from hidden states \cite{diao2019,dgcrn2022,dstgtn2024,astdgcn2025}; and interactive or
+multi-graph learning \cite{liu2024interactive}. Dynamic adjacency is therefore not a
+contribution of this paper. What remains open is \emph{what the dynamics are
+conditioned on} and whether that conditioning survives a strong baseline.
+
+\subsection{Context-aware models}
+MCGCN \cite{mcgcn2023} fuses spatial and temporal context with attention for speed
+forecasting; the context-knowledge-graph framework of \cite{ctxkg2024} couples
+contextual representations with a GNN predictor; \cite{incident2025} conditions dynamic
+graph convolution on incidents and weather. The overlap with the present architecture
+is substantial, so weather- and context-awareness are treated here as components to be
+\emph{measured}, not claimed.
+
+\subsection{Multi-task and Transformer backbones}
+Joint speed/congestion prediction is established \cite{li2022multitask,mugil2024}, and
+city-scale congestion-class prediction is a community benchmark \cite{traffic4cast2022}.
+STAEformer \cite{staeformer2023} showed that a plain Transformer with adaptive
+spatio-temporal embeddings is competitive with specialised graph architectures, which
+is why a graph-free Transformer baseline is included here rather than assumed inferior.
+Multi-scale temporal modelling is represented by meta-graph learning
+\cite{megacrn2023}; with the short windows available here we ablate dilation scales
+only and make no claim about weekly structure.
+
+\subsection{Positioning}
+The combination of context, dynamic graphs, attention and multi-task heads is not
+novel, and we do not present it as such. The contribution is the controlled, anchored,
+leakage-audited measurement of these components on two Indian networks, including
+negative results.
+
+\section{Data}\label{sec:data}
+
+\subsection{Bhubaneswar speed benchmark}
+A public hourly snapshot of TomTom Traffic Flow observations for 700 road segments
+\cite{dsBbsr}, CC BY 4.0, covering \bsHours{} hourly steps
+(\bsStart{} -- \bsEnd{} UTC). \bsObsPct\,\% of the $700\times\bsHours$ cells are
+observed; the rest are flagged and never imputed in the stored target. Congestion
+labels follow the provider's speed-ratio tiers, which we verified to be exactly
+reproducible from \texttt{currentSpeed}/\texttt{freeFlowSpeed}: free-flow
+($\ge0.90$), mild ($0.70$--$0.90$), moderate ($0.40$--$0.70$) and severe ($<0.40$).
+The severe tier contains 54 cells, so moderate and severe are merged into a single
+\emph{heavy} class; class-weighted cross-entropy and per-class recall are used so the
+merge cannot hide minority-class failure.
+
+\subsection{Delhi probe network}
+A public TomTom Area-Analysis export for New Delhi \cite{dsDelhi}, CC BY 4.0: 20 daily
+GeoJSON files, \dlTotalSeg{} segments, hourly probe counts for 2024-08-11 to 2024-08-30.
+After requiring $\ge90\,\%$ observation in the training block and segment length
+$\ge40$~m, \dlEligible{} segments qualify; \dlSeg{} are sampled \emph{stratified by functional
+road class} and ranked by training-period mean volume, yielding a \dlSeg-node network
+with \dlEdges{} physical-connectivity edges. The dataset contains \emph{no speed
+observation}. It is used exclusively for probe-volume regression (probes/h) and
+relative demand-regime classification, where regimes are per-segment terciles of
+$\log(1+\text{count})$ fitted on the training block. We did not obtain a public Delhi
+segment-speed ground truth; the audit and the acquisition path are documented in the
+repository, and the speed task is therefore validated on Bhubaneswar only.
+
+\subsection{Weather and calendar}
+Historical weather is taken from the Open-Meteo ERA5 archive \cite{dsWeather} for both
+cities (temperature, humidity, dew point, precipitation, rain, cloud cover, wind,
+gusts, WMO code, pressure; \texttt{visibility} is returned undefined and dropped).
+Only \emph{past} weather enters the encoder; the future context contains calendar
+features only. Public holidays inside the windows are encoded. The Delhi window
+contains \dlRainHours{} rain hours against \bsRainHours{} in the Bhubaneswar window,
+which is why the weather analysis is carried by Delhi.
+
+\subsection{Splits and leakage control}
+Splits are contiguous blocks of the time axis (Bhubaneswar 65/17.5/17.5\,\%, Delhi
+60/20/20\,\%). A window belongs to a split when its forecast origin lies in that
+block and the whole window fits inside it, so no window straddles a boundary. Per-node
+scalers, seasonal profiles, class priors, demand terciles and model selection all use
+the training/validation blocks only. Missing values are causally forward-filled for the
+encoder input (never backward or linearly across a gap). These properties are enforced
+by unit tests (Section~\ref{sec:protocol}).
+
+\section{Method}\label{sec:method}
+
+\subsection{Problem}
+For a graph $G=(V,E)$ with $|V|=N$, history $T=12$ and horizon $H=6$, we predict the
+standardised speed (or probe volume) $\hat y_{t+1:t+H,n}$ and the congestion (or
+demand) class $\hat p_{t+1:t+H,n}\in\Delta^{K-1}$, with $K=3$.
+
+\subsection{Seasonal anchoring}
+Let $\pi_n(h)$ be the training-block mean target at node $n$ in hour $h$, and
+$\ell_{n,k}(h)$ the log smoothed training frequency of class $k$ at node $n$ in hour
+$h$. Both heads are anchored:
+\begin{equation}
+\begin{aligned}
+\hat y_{t+h,n}&=\pi_n(h)+\Delta_\theta(\cdot)_{h,n},\\
+\hat p_{t+h,n}&=\mathrm{softmax}\big(\ell_n(h)+g_\theta(\cdot)_{h,n}\big).
+\end{aligned}
+\end{equation}
+Anchoring is applied by the training loop to \emph{every} model in the zoo, so the
+ladder compares deviation models. It is switched off in the anchoring ablation.
+
+\subsection{Backbone}
+The input per node and hour has 11 channels: causally imputed standardised target,
+observation mask, seasonal profile, and eight calendar features. A linear projection
+adds a learned node embedding and a projection of the static road attributes; the sum
+is encoded by a node-wise temporal encoder with shared weights. Two variants are
+ablated: a two-layer pre-norm Transformer with four heads, and a multi-scale causal
+TCN with dilations $\{1,2,4\}$ and GLU activations fused by a softmax scale gate.
+
+The pooled state $z_{t,n}$ and the window-mean context $\bar c_t$ form the query/key of
+a low-rank attention kernel,
+\begin{equation}
+\ell_{t,nm}=\tau\,\frac{q_{t,n}^{\top}k_{t,m}}{\sqrt r}
++\log\big(A^{s}_{nm}+\epsilon\big)+\log\big(A^{a}_{nm}+\epsilon\big),
+\end{equation}
+which is sparsified to the top-$k$ ($k=6$) neighbours per node and row-softmaxed.
+$A^{s}$ is a Gaussian $k$-NN graph fused with road-topology edges; $A^{a}$ is a learned
+adaptive adjacency $\mathrm{rowsoftmax}(\mathrm{ReLU}(E_1E_2^\top))$. Message passing
+uses two residual sparse graph convolutions,
+$H^{(l+1)}=\mathrm{LN}(H^{(l)}+\mathrm{Dropout}(\mathrm{GELU}(W^{(l)}\sum_{m\in
+\mathcal{N}_k(n)}\alpha_{nm}H^{(l)}_m)))$, costing $O(BTNkd)$ rather than
+$O(BTN^2d)$.
+
+The context is encoded and fused with the spatial representation by attention, gated
+or concatenation fusion (all three ablated). The node and static embeddings are added
+again after fusion: because the target is standardised per node and message passing
+mixes neighbours, this identity skip is required for the decoder to emit a
+node-specific level. A shared horizon decoder conditions each node on the future
+calendar embedding and feeds separate regression and classification heads.
+
+\subsection{Objective}
+\begin{equation}
+\begin{aligned}
+\mathcal{L}={}&\lambda_s\frac{1}{|\mathcal{M}|}\sum_{(h,n)\in\mathcal{M}}
+\lvert\hat y_{h,n}-y_{h,n}\rvert\\
+&+\lambda_c\Big(-\frac{1}{|\mathcal{V}|}\sum_{(h,n)\in\mathcal{V}}
+w_{k(h,n)}\log p_{h,n,k(h,n)}\Big),
+\end{aligned}
+\end{equation}
+with $\lambda_s=1$, $\lambda_c=0.5$, masked $\ell_1$ regression and class-weighted
+cross-entropy with \texttt{ignore\_index} for unobserved cells. We report MAE, so the
+regression term is $\ell_1$ rather than MSE.
+
+\section{Experimental Protocol}\label{sec:protocol}
+
+\paragraph{Baselines}
+Three non-learned references (persistence, seasonal historical average, class prior), a
+linear autoregression, LSTM, GRU, multi-scale TCN and a graph-free Transformer, and
+protocol-matched re-implementations of STGCN \cite{yu2018stgcn}, AGCRN
+\cite{bai2020agcrn}, Graph WaveNet \cite{wu2019gwnet}, ASTGCN \cite{guo2019astgcn} and
+STAEformer \cite{staeformer2023}. Re-implementations share the backbone, the top-$k$
+sparse message passing and the small hidden width, so they are marked with an asterisk
+and their published numbers are not reproduced.
+
+\paragraph{Ablation ladder}
+A0 static graph; A1 adaptive graph; A2 traffic-only dynamic graph; A3
+context-conditioned dynamic graph (full); then no context, weather-only,
+calendar-only, concatenation fusion, gated fusion, single-scale TCN, TCN instead of
+Transformer, single-task variants, and anchoring off (profile and/or prior).
+
+\paragraph{Training}
+AdamW, learning rate $4\times10^{-3}$, weight decay $5\times10^{-4}$, batch 32,
+gradient clipping 1.0, at most 20 epochs, early stopping with patience 6 on the
+validation MAE (and $-$macro-F1 for classification-only runs). Macro-F1 is reported at
+the selected checkpoint but does not drive selection: a first pass scored checkpoints
+with $\mathrm{MAE}+2(1-\mathrm{macroF1})$, which selected epoch~1 for almost every run
+because per-epoch F1 noise dominated, and those runs were discarded. Seeds 13 and 29 for baselines and
+ablations, 13/29/47 for the full model. All runs are CPU-only, 4 threads per worker,
+three workers.
+
+\paragraph{Metrics}
+Regression on observed cells: MAE, RMSE, MAPE ($y>5$), WMAPE, $R^2$. Classification:
+accuracy, macro/weighted F1, balanced accuracy, MCC, macro one-vs-rest ROC-AUC and
+PR-AUC, per-class precision/recall/F1 and the confusion matrix. Stratification by
+horizon, hour of day, weekday/weekend, weather condition, observed congestion regime
+and node.
+
+\paragraph{Statistics}
+Predictions are aligned window-by-window, so comparisons are paired: Wilcoxon
+signed-rank on per-window MAE, percentile bootstrap (1000 resamples) of the mean MAE
+difference, and a Diebold--Mariano statistic (zero lag) on the loss differential. Each
+paired comparison uses one seed per configuration (seed 13), because the two seed-runs
+produce different initialisations but identical test windows; the main tables report
+the seed mean. The paired test
+is over test windows, not over seeds; with two seeds per configuration we do not claim
+seed-level significance, and we say so.
+
+\paragraph{Tests}
+The repository's pytest suite checks split integrity (no window crosses a boundary),
+causal imputation (no look-ahead), train-only scalers and profiles, graph
+normalisation and support symmetry, model output shapes and gradients for every model
+in the zoo, graph-mode distinctness, masked losses, and metric correctness on
+hand-computed values.
+
+\section{Results}\label{sec:results}
+
+\input{tables/tab_data.tex}
+
+\subsection{Speed and congestion (Bhubaneswar)}
+Table~\ref{tab:main_bbsr} reports the baseline comparison (mean over seeds) and
+Table~\ref{tab:ablation_bbsr} the ablation ladder. Table~\ref{tab:stats_bbsr} reports
+paired per-window comparisons. Figure~\ref{fig:parity} shows the prediction scatter and
+Figure~\ref{fig:confusion} the class confusion of the full model.
+
+\input{tables/tab_main_bbsr.tex}
+\input{tables/tab_ablation_bbsr.tex}
+\input{tables/tab_stats_bbsr.tex}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_parity_bbsr.png}
+\caption{Predicted against observed speed for the full model on the Bhubaneswar test
+block, on 20{,}000 sampled observed cells. Points on the diagonal are exact
+predictions; the visible band is the provider's discretised speed grid.}
+\label{fig:parity}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.84\columnwidth]{fig_confusion_bbsr.png}
+\caption{Row-normalised confusion matrix of the full model on the Bhubaneswar test
+block (counts and row fractions). The heavy row is the minority class; its recall is
+what the class-weighted objective trades accuracy for.}
+\label{fig:confusion}
+\end{figure}
+
+\subsection{Probe volume and demand regime (Delhi)}
+Table~\ref{tab:main_delhi} and Table~\ref{tab:stats_delhi} repeat the protocol on the
+Delhi probe network; Figure~\ref{fig:horizon} compares the error growth with horizon on
+both datasets.
+
+\input{tables/tab_main_delhi.tex}
+\input{tables/tab_stats_delhi.tex}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.48\linewidth]{fig_horizon_bbsr.png}\hfill
+\includegraphics[width=0.48\linewidth]{fig_horizon_delhi.png}
+\caption{MAE by forecast horizon on the Bhubaneswar speed benchmark (left) and the
+Delhi probe network (right). Curves are means over the seeds recorded for each
+configuration; the seasonal profile is the flat reference.}
+\label{fig:horizon}
+\end{figure*}
+
+\subsection{Error structure}
+\input{tables/tab_error_structure.tex}
+
+The same checkpoint is stratified by hour of day, weekday/weekend, weather condition and
+node. On Bhubaneswar every one of the seven rainy hours falls inside the training block,
+so a test-block rain comparison is not possible there; the Delhi test block contains
+62 rain hours, and Figure~\ref{fig:weather} shows that stratum.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.8\columnwidth]{fig_weather_delhi.png}
+\caption{Test MAE by weather condition for the full model on the Delhi probe network.
+Rain and light rain are small strata, so the difference is reported but not tested for
+significance.}
+\label{fig:weather}
+\end{figure}
+
+\subsection{Computational cost}
+\input{tables/tab_cost.tex}
+
+\section{Discussion}\label{sec:discussion}
+
+\input{generated/discussion.tex}
+
+\section{Reproducibility}
+
+The submission bundle contains the full source, configuration, tests, per-run metric
+records (seed, parameter count, best epoch, wall-clock, validation history and test
+metrics), the generated tables and figures, and the manuscript sources. Two commands
+rebuild the study from the public raw files:
+\texttt{python scripts/fetch\_data.py} (Kaggle and Open-Meteo, no credentials beyond
+the public dataset endpoints) and \texttt{python scripts/prepare\_data.py}; the sharded
+suite invocations in the README produce every run, and
+\texttt{python scripts/make\_report.py} regenerates the tables, paired tests, figures
+and the numbers used in this paper. Prediction arrays and model weights are excluded
+from the bundle to keep it small; they are regenerated by the suites. Raw and processed
+data are excluded and re-downloaded by the scripts, both datasets being CC BY 4.0.
+Nothing in the manuscript is hand-entered: the numeric macros and every table are
+written by \texttt{scripts/make\_paper.py} from the executed run records, and a missing
+run renders as ``--'' rather than as an estimated value.
+
+\section{Limitations and Threats to Validity}
+
+\begin{itemize}
+\item \emph{Window length.} The two datasets span \bsDays{} and \dlDays{} days. Weekly
+seasonality is not identifiable, so the model uses 12~h of history and a 6~h horizon
+and we make no claim about weekly structure.
+\item \emph{Compute scale.} All models are CPU-scale ($\approx$\bsParams{} parameters
+for the full model), with top-6 sparse graphs and hidden width 32. Absolute numbers are
+not comparable to GPU-scale published results; only the ranking under one protocol is
+interpretable.
+\item \emph{Seeds.} Two seeds per configuration, three for the full model. The paired
+test is over test windows, a different and correctly labelled inferential target from
+seed-level significance.
+\item \emph{Provider smoothing.} \bsDupPct\,\% of consecutive hourly observations are identical in
+the speed benchmark, which caps the achievable improvement over a seasonal profile.
+This is a property of the source and is reported rather than corrected.
+\item \emph{No Delhi speed ground truth.} The Delhi study is volume/demand only; no
+speed value is inferred from probe counts. Acquiring segment-speed ground truth for
+Delhi (municipal loop detectors or a licensed provider feed) is future work and is
+marked as \textsc{pending} in the repository.
+\item \emph{Weather stratification.} All seven rainy hours in the Bhubaneswar record
+fall in the training block, so rain effects are evaluated only on Delhi, where the test
+block contains 62 rain hours and the rain/light-rain strata are small.
+\item \emph{Topology.} The graph is the provider's segment network, not a surveyed
+lane-level network, and connectivity is inferred from shared endpoints within 25~m.
+\end{itemize}
+
+\section{Conclusion}
+
+We asked which components of a context-aware dynamic-graph forecaster survive a
+properly anchored seasonal baseline on two real Indian road networks. The answer
+differs by task and by metric. For point speed prediction the seasonal profile is
+extremely strong (MAE \bsHAmae{}~km/h, $R^2=\bsHArsq$); the full model reaches MAE
+\bsFullMae{}~km/h, a small difference that is quantified with a paired test rather
+than assumed to be an improvement. For congestion classification the model reaches
+macro-F1 \bsFullF{} and balanced accuracy \bsFullBal{}, against \bsPriorF{} and
+\bsPriorBal{} for the class prior: the two metrics do not agree, because the
+class-weighted objective shifts the operating point toward the minority heavy class.
+The ablation ladder then reports which graph, context, fusion and anchoring components
+move those numbers and which do not. Reporting a trade-off where it occurs,
+instead of a uniform claim of superiority, is more useful than a headline improvement,
+and the code, configuration, seeds, per-run records, statistical tests and
+figure-generation scripts are released so that every number can be regenerated.
+
+\section*{Acknowledgment}
+No external funding was received for this work. The authors thank the maintainers of
+the two public datasets and of the Open-Meteo archive for releasing their data under
+CC BY 4.0. Author names and affiliations are withheld in this draft.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}

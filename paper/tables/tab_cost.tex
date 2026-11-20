@@ -1,0 +1,43 @@
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Computational cost of every configuration.}
+\label{tab:cost}
+\setlength{\tabcolsep}{3pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llrrrr}
+\toprule
+Data & Model & Params & Train (s) & Epochs & Test win. \\
+\midrule
+Bhubaneswar & Linear AR (VAR-style) & 3,192 & 7.8 & 16.0 & 52 \\
+Bhubaneswar & GRU & 33,188 & 120.4 & 20.0 & 52 \\
+Bhubaneswar & LSTM & 35,300 & 110.7 & 19.0 & 52 \\
+Bhubaneswar & Multi-scale TCN & 45,479 & 189.8 & 20.0 & 52 \\
+Bhubaneswar & STGCN* & 45,480 & 183.8 & 20.0 & 52 \\
+Bhubaneswar & Temporal Transformer & 45,988 & 691.5 & 20.0 & 52 \\
+Bhubaneswar & DelhiST-Net (single-scale TCN) & 47,671 & 100.4 & 16.5 & 52 \\
+Bhubaneswar & Context + static graph & 48,646 & 537.1 & 20.0 & 52 \\
+Bhubaneswar & DelhiST-Net (static graph) & 48,646 & 545.6 & 20.0 & 52 \\
+Bhubaneswar & AGCRN* & 50,725 & 252.8 & 19.0 & 52 \\
+Bhubaneswar & Graph WaveNet* & 56,680 & 965.0 & 20.0 & 52 \\
+Bhubaneswar & STAEformer* & 57,189 & 512.8 & 19.0 & 52 \\
+Bhubaneswar & ASTGCN* & 57,701 & 940.3 & 19.0 & 52 \\
+Bhubaneswar & DelhiST-Net (dynamic, no context) & 57,701 & 525.5 & 19.0 & 52 \\
+Bhubaneswar & DelhiST-Net (gated fusion) & 59,542 & 511.0 & 18.0 & 52 \\
+Bhubaneswar & DelhiST-Net (adaptive graph) & 59,846 & 539.9 & 19.5 & 52 \\
+Bhubaneswar & DelhiST-Net (multi-scale TCN) & 60,089 & 197.8 & 19.5 & 52 \\
+Bhubaneswar & DelhiST-Net (traffic-only dynamic) & 60,358 & 558.0 & 20.0 & 52 \\
+Bhubaneswar & DelhiST-Net (full) & 60,598 & 688.4 & 18.7 & 52 \\
+Bhubaneswar & DelhiST-Net (concat fusion) & 61,589 & 499.9 & 18.0 & 52 \\
+Delhi & LSTM & 28,964 & 74.2 & 16.5 & 79 \\
+Delhi & STGCN* & 39,144 & 128.8 & 16.0 & 79 \\
+Delhi & AGCRN* & 41,189 & 181.3 & 20.0 & 79 \\
+Delhi & Context + static graph & 42,310 & 244.4 & 11.0 & 79 \\
+Delhi & DelhiST-Net (static graph) & 42,310 & 240.2 & 11.0 & 79 \\
+Delhi & ASTGCN* & 48,165 & 400.1 & 18.5 & 79 \\
+Delhi & DelhiST-Net (traffic-only dynamic) & 50,822 & 224.6 & 10.0 & 79 \\
+Delhi & DelhiST-Net (full) & 51,062 & 161.3 & 9.5 & 79 \\
+\bottomrule
+\end{tabular}}
+\vspace{1pt}{\scriptsize CPU, 4 threads, batch 32. Wall-clock includes validation after every epoch.}
+\end{table}

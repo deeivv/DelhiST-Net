@@ -1,0 +1,64 @@
+{
+  "dataset": "bbsr_speed",
+  "model": "class_prior",
+  "seed": 0,
+  "task_mode": "n/a",
+  "context_groups": "n/a",
+  "tag": "simple",
+  "n_params": 0,
+  "train_seconds": 0.0,
+  "regression": {
+    "mae": NaN,
+    "rmse": NaN,
+    "r2": NaN
+  },
+  "classification": {
+    "accuracy": 0.8974358974358975,
+    "macro_f1": 0.7479398963312232,
+    "weighted_f1": 0.8955040949579192,
+    "balanced_accuracy": 0.7088489257080367,
+    "mcc": 0.7366261715410064,
+    "precision_per_class": [
+      0.9338841455566248,
+      0.7912104479580876,
+      0.7554945054945055
+    ],
+    "recall_per_class": [
+      0.9439980174096217,
+      0.7963128046583086,
+      0.3862359550561798
+    ],
+    "f1_per_class": [
+      0.938913845907357,
+      0.7937534267294349,
+      0.5111524163568774
+    ],
+    "support_per_class": [
+      161405,
+      52723,
+      4272
+    ],
+    "confusion_matrix": [
+      [
+        152366,
+        8997,
+        42
+      ],
+      [
+        10247,
+        41984,
+        492
+      ],
+      [
+        540,
+        2082,
+        1650
+      ]
+    ],
+    "n": 218400,
+    "roc_auc_macro": 0.8113199408669143,
+    "pr_auc_macro": 0.6353330124058877
+  },
+  "per_horizon": [],
+  "n_test_windows": 52
+}

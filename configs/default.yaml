@@ -1,0 +1,92 @@
+# DelhiST-Net global configuration
+# All paths are relative to the project root unless absolute.
+project_root: .
+
+paths:
+  raw_bbsr_csv: data/raw/traffic_bhubaneswar.csv
+  raw_delhi_dir: data/raw/delhi_probe
+  weather_bbsr: data/raw/weather_bhubaneswar.json
+  weather_delhi: data/raw/weather_delhi.json
+  processed: data/processed
+  results: results
+
+data:
+  # ---- Bhubaneswar (speed + congestion, primary benchmark) ----
+  bbsr:
+    city: Bhubaneswar
+    latitude: 20.2961
+    longitude: 85.8245
+    max_nodes: 700            # dataset provides 700 segments
+    history: 12               # hours of history fed to the model
+    horizon: 6                # hours predicted ahead
+    # train/val/test are contiguous blocks of the time axis (temporal split)
+    split_frac: [0.65, 0.175, 0.175]
+    min_observed_frac: 0.50   # drop segments observed in < 50% of hours
+    # congestion classes come from the provider speed_ratio tiers.
+    # 'severe' is merged into 'heavy' (only 54 observations city-wide, see DATASET.md).
+    class_merge: {severe: heavy}
+
+  # ---- Delhi (probe volume + demand regime, secondary benchmark) ----
+  delhi:
+    city: Delhi
+    latitude: 28.6139
+    longitude: 77.2090
+    max_nodes: 500            # selected from 24,938 segments using TRAIN-period volume only
+    history: 12
+    horizon: 6
+    split_frac: [0.60, 0.20, 0.20]
+    min_observed_frac: 0.90
+    min_distance_m: 40.0      # discard micro-segments (noise-dominated probe counts)
+    k_neighbors: 8
+
+context:
+  weather_vars:
+    - temperature_2m
+    - relative_humidity_2m
+    - precipitation
+    - cloud_cover
+    - wind_speed_10m
+    - pressure_msl
+    - weather_code
+  calendar: [hour_sin, hour_cos, dow_sin, dow_cos, is_weekend, is_holiday]
+
+graph:
+  k_neighbors: 8
+  gaussian_sigma_quantile: 0.5
+
+model:
+  hidden: 32
+  dropout: 0.10
+  graph_layers: 2
+  temporal_layers: 2
+  attention_heads: 4
+  graph_rank: 8
+  topk: 6
+  temporal: transformer      # transformer | tcn
+  temporal_scales: [1, 2, 4]
+  fusion: attention         # concat | gate | attention
+  graph_mode: context_dynamic  # static | adaptive | dynamic | context_dynamic
+
+training:
+  batch_size: 32
+  epochs: 20
+  patience: 4
+  lr: 0.004
+  weight_decay: 0.0005
+  grad_clip: 1.0
+  lambda_speed: 1.0
+  lambda_class: 0.5
+  class_weighting: balanced
+  profile_anchor: true
+  prior_anchor: true
+  speed_loss: l1
+  # Validation model selection: 0.0 selects on MAE alone (primary metric);
+  # 2.0 was used in an earlier pass and selected epoch 1 because per-epoch
+  # macro-F1 noise dominated the score. See docs/METHODOLOGY.md.
+  selection_f1_weight: 0.0
+  seeds: [13, 29, 47]
+  num_threads: 8
+
+evaluation:
+  bootstrap_samples: 1000
+  alpha: 0.05

@@ -1,0 +1,21 @@
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Paired per-window comparison on the Delhi test block, on the seed-13 predictions (mean over seeds is in the main table).}
+\label{tab:stats_delhi}
+\setlength{\tabcolsep}{3pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrr}
+\toprule
+Comparison & $\Delta$MAE & 95\% CI & $p_{\mathrm{W}}$ & $p_{\mathrm{DM}}$ \\
+\midrule
+STGCN* vs DelhiST-Net & +15.353 & [+10.184, +20.628] & $6.9\times10^{-7}$ & $6.5\times10^{-9}$ \\
+AGCRN* vs DelhiST-Net & +12.118 & [+7.656, +16.927] & $4.1\times10^{-5}$ & $1.2\times10^{-6}$ \\
+ASTGCN* vs DelhiST-Net & +15.797 & [+10.768, +21.084] & $3.7\times10^{-6}$ & $1.9\times10^{-9}$ \\
+Context + static graph vs DelhiST-Net & -1.436 & [-6.817, +4.365] & 0.2548 & 0.6249 \\
+DelhiST-Net (static graph) vs DelhiST-Net & -1.436 & [-6.817, +4.365] & 0.2548 & 0.6249 \\
+Historical average vs DelhiST-Net & +16.423 & [+10.161, +22.652] & $8.3\times10^{-8}$ & $1.8\times10^{-7}$ \\
+\bottomrule
+\end{tabular}}
+\vspace{1pt}{\scriptsize $\Delta$MAE $=$ model $-$ baseline; negative is better. $p_{\mathrm{W}}$: Wilcoxon signed-rank; $p_{\mathrm{DM}}$: Diebold--Mariano.}
+\end{table}

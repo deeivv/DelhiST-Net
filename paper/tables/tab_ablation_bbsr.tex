@@ -1,0 +1,30 @@
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Ablation ladder on Bhubaneswar (each row differs from the full model in one component or one anchor).}
+\label{tab:ablation_bbsr}
+\setlength{\tabcolsep}{3pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrrrr}
+\toprule
+Model & MAE (sd) & RMSE & $R^2$ & F1 & Bal.acc & Param. \\
+\midrule
+DelhiST-Net (static graph) & 0.953 (0.002) & 1.857 & 0.9563 & 0.713 & 0.823 & 48,646 \\
+DelhiST-Net (adaptive graph) & 0.953 (0.006) & 1.854 & 0.9565 & 0.703 & 0.826 & 59,846 \\
+DelhiST-Net (traffic-only dynamic) & 0.953 (0.002) & 1.858 & 0.9563 & 0.694 & 0.826 & 60,358 \\
+DelhiST-Net (dynamic, no context) & 0.956 (0.000) & 1.851 & 0.9566 & 0.638 & 0.811 & 57,701 \\
+DelhiST-Net (concat fusion) & 0.955 (0.013) & 1.856 & 0.9564 & 0.673 & 0.823 & 61,589 \\
+DelhiST-Net (gated fusion) & 0.958 (0.003) & 1.861 & 0.9562 & 0.701 & 0.823 & 59,542 \\
+DelhiST-Net (single-scale TCN) & 0.960 (0.001) & 1.854 & 0.9565 & 0.679 & 0.821 & 47,671 \\
+DelhiST-Net (multi-scale TCN) & 0.956 (0.003) & 1.860 & 0.9562 & 0.698 & 0.825 & 60,089 \\
+DelhiST-Net (full) & 0.955 (0.003) & 1.865 & 0.9560 & 0.704 & 0.825 & 60,598 \\
+DelhiST-Net (weather only) & 0.954 (0.005) & 1.850 & 0.9567 & 0.691 & 0.818 & 59,926 \\
+DelhiST-Net (calendar only) & 0.958 (0.002) & 1.862 & 0.9561 & 0.678 & 0.825 & 60,262 \\
+DelhiST-Net (speed only) & 0.948 (0.015) & 1.864 & 0.9560 & -- & -- & 60,598 \\
+DelhiST-Net (classification only) & -- & -- & -- & 0.716 & 0.818 & 60,598 \\
+DelhiST-Net (no profile anchor) & 1.071 (0.009) & 2.129 & 0.9426 & 0.709 & 0.835 & 60,598 \\
+DelhiST-Net (no prior anchor) & 0.960 (0.005) & 1.856 & 0.9564 & 0.576 & 0.764 & 60,598 \\
+DelhiST-Net (no anchoring) & 1.107 (0.031) & 2.152 & 0.9413 & 0.669 & 0.816 & 60,598 \\
+\bottomrule
+\end{tabular}}
+\end{table}

@@ -1,0 +1,11 @@
+{
+  "run": {
+    "dataset": "bbsr_speed",
+    "model": "lstm",
+    "seed": 29,
+    "task_mode": "both",
+    "context_groups": "both",
+    "tag": ""
+  },
+  "error": "TypeError: src.models.delhist.DelhiSTNet() got multiple values for keyword argument 'temporal_layers'"
+}

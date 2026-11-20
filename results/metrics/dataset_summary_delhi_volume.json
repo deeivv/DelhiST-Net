@@ -1,0 +1,41 @@
+{
+  "name": "delhi_volume",
+  "city": "Delhi",
+  "task": "volume",
+  "target_unit": "probes/h",
+  "n_nodes": 500,
+  "n_steps": 480,
+  "start": "2024-08-10 18:00:00+00:00",
+  "end": "2024-08-30 17:00:00+00:00",
+  "observed_rate": 1.0,
+  "target_mean": 470.8717956542969,
+  "target_std": 372.6992492675781,
+  "target_min": 0.0,
+  "target_max": 2766.0,
+  "splits": {
+    "train": [
+      0,
+      288
+    ],
+    "val": [
+      288,
+      384
+    ],
+    "test": [
+      384,
+      480
+    ]
+  },
+  "class_names": [
+    "low_demand",
+    "medium_demand",
+    "high_demand"
+  ],
+  "class_counts": {
+    "low_demand": 78000,
+    "medium_demand": 76000,
+    "high_demand": 86000
+  },
+  "adjacency_density": 0.018796,
+  "connectivity_edges": 571
+}
