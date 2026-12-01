@@ -1,0 +1,19 @@
+{
+  "name": "delhist-net-frontend",
+  "version": "1.0.0",
+  "description": "Live Frontend Demo and Interactive Spatio-Temporal Graph AI Dashboard for DelhiST-Net",
+  "scripts": {
+    "start": "node server.js --open",
+    "serve": "node server.js",
+    "demo": "node server.js --open"
+  },
+  "keywords": [
+    "delhist-net",
+    "traffic-prediction",
+    "gnn",
+    "spatio-temporal",
+    "graph-neural-networks"
+  ],
+  "author": "DelhiST-Net Team",
+  "license": "MIT"
+}
