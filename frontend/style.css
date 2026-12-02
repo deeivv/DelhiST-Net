@@ -1,136 +1,170 @@
-/* DelhiST-Net Custom Cyber-Urban Traffic Theme */
+@charset "UTF-8";
+
 :root {
-  --bg-primary: #0a0e17;
-  --bg-secondary: #111827;
-  --bg-card: rgba(17, 24, 39, 0.85);
-  --border-color: rgba(55, 65, 81, 0.6);
+  --bg-canvas: #060911;
+  --bg-surface: rgba(13, 19, 33, 0.86);
+  --bg-surface-solid: #0d1321;
+  --bg-elevated: #131c31;
+  --border-subtle: rgba(56, 189, 248, 0.16);
+  --border-strong: rgba(56, 189, 248, 0.34);
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
   --accent-cyan: #06b6d4;
-  --accent-emerald: #10b981;
-  --accent-amber: #f59e0b;
-  --accent-rose: #f43f5e;
   --accent-indigo: #6366f1;
 }
 
 body {
-  background-color: var(--bg-primary);
-  color: #f3f4f6;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  overflow-x: hidden;
+  background: radial-gradient(circle at 18% 12%, rgba(6, 182, 212, 0.08), transparent 42%),
+              radial-gradient(circle at 82% 85%, rgba(99, 102, 241, 0.08), transparent 40%),
+              var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
-/* Glassmorphism utility */
+/* Frosted glass floating panels */
 .glass-panel {
-  background: rgba(17, 24, 39, 0.75);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--bg-surface);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 12px 32px rgba(2, 6, 23, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
-.glass-panel-hover:hover {
-  border-color: rgba(6, 182, 212, 0.4);
-  box-shadow: 0 8px 30px rgba(6, 182, 212, 0.12);
+.card-hover {
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.card-hover:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-strong);
+  box-shadow: 0 12px 28px rgba(6, 182, 212, 0.12);
 }
 
-/* Scrollbar */
+/* Animated dynamic graph edges */
+@keyframes edgeDashFlow {
+  to {
+    stroke-dashoffset: -20;
+  }
+}
+.dynamic-edge-anim {
+  animation: edgeDashFlow 1.4s linear infinite;
+}
+
+/* Live pulsing beacon */
+@keyframes livePulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+  50% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+}
+.live-beacon {
+  animation: livePulse 2s ease-in-out infinite;
+}
+
+/* Pulsing SVG halo for severe bottlenecks on Leaflet */
+@keyframes bottleneckRing {
+  0% { stroke-opacity: 0.95; stroke-width: 2; }
+  50% { stroke-opacity: 0.35; stroke-width: 8; }
+  100% { stroke-opacity: 0.95; stroke-width: 2; }
+}
+.bottleneck-pulse {
+  animation: bottleneckRing 1.6s ease-in-out infinite;
+}
+
+/* Animated road flow dash */
+@keyframes roadFlow {
+  to { stroke-dashoffset: -24; }
+}
+.road-flow-anim {
+  animation: roadFlow 2.8s linear infinite;
+}
+
+/* Custom sleek scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #0f172a;
+  background: rgba(15, 23, 42, 0.4);
 }
 ::-webkit-scrollbar-thumb {
-  background: #334155;
-  border-radius: 3px;
+  background: rgba(100, 116, 139, 0.45);
+  border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #06b6d4;
+  background: rgba(56, 189, 248, 0.65);
 }
 
-/* Leaflet Map overrides for dark styling */
+/* Leaflet overrides */
 .leaflet-container {
-  background-color: #0b0f19 !important;
-  font-family: inherit;
+  background: #060911 !important;
+  font-family: inherit !important;
 }
 
-.leaflet-bar a {
-  background-color: #1e293b !important;
+.leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(185deg) brightness(92%) contrast(92%) grayscale(32%);
+  transition: filter 0.3s ease;
+}
+
+.leaflet-tooltip {
+  background: rgba(10, 15, 28, 0.94) !important;
+  border: 1px solid rgba(34, 211, 238, 0.35) !important;
   color: #f8fafc !important;
-  border-color: #334155 !important;
-}
-.leaflet-bar a:hover {
-  background-color: #334155 !important;
-  color: #38bdf8 !important;
-}
-
-.custom-node-tooltip {
-  background: rgba(15, 23, 42, 0.95) !important;
-  border: 1px solid #38bdf8 !important;
-  color: #f8fafc !important;
-  border-radius: 8px !important;
-  padding: 8px 12px !important;
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5) !important;
-  font-size: 12px !important;
-}
-.leaflet-tooltip-left:before, .leaflet-tooltip-right:before {
-  border-left-color: #38bdf8 !important;
-  border-right-color: #38bdf8 !important;
-}
-
-/* Pulse animation for dynamic graph attention edges */
-@keyframes pulseGlow {
-  0% {
-    stroke-opacity: 0.3;
-    stroke-width: 1.5;
-  }
-  50% {
-    stroke-opacity: 0.95;
-    stroke-width: 3.5;
-  }
-  100% {
-    stroke-opacity: 0.3;
-    stroke-width: 1.5;
-  }
-}
-
-.dynamic-edge-anim {
-  animation: pulseGlow 2.4s infinite ease-in-out;
-}
-
-/* Gradient text */
-.text-gradient-cyan {
-  background: linear-gradient(135deg, #38bdf8 0%, #818cf8 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-.text-gradient-amber {
-  background: linear-gradient(135deg, #fbbf24 0%, #f97316 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-/* Presentation Slide Transition */
-.slide-active {
-  display: block;
-  animation: fadeIn 0.35s ease-out;
-}
-.slide-hidden {
-  display: none;
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-/* Range input styling */
-input[type="range"] {
-  accent-color: #06b6d4;
-}
-
-/* Custom modal */
-.modal-backdrop {
-  background: rgba(3, 7, 18, 0.85);
+  border-radius: 10px !important;
+  padding: 8px 11px !important;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6) !important;
   backdrop-filter: blur(8px);
+}
+
+.leaflet-tooltip-left::before,
+.leaflet-tooltip-right::before,
+.leaflet-tooltip-top::before,
+.leaflet-tooltip-bottom::before {
+  display: none !important;
+}
+
+/* Clean range input */
+input[type="range"] {
+  accent-color: var(--accent-cyan);
+  cursor: pointer;
+}
+
+/* Modal backdrop */
+.modal-backdrop {
+  background: rgba(4, 7, 15, 0.78);
+  backdrop-filter: blur(8px);
+}
+
+/* Daylight Atlas Theme Override */
+body.theme-light {
+  background: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+body.theme-light .leaflet-tile-pane {
+  filter: saturate(95%) brightness(100%) contrast(98%);
+}
+body.theme-light .leaflet-container {
+  background: #e2e8f0 !important;
+}
+body.theme-light .glass-panel {
+  background: rgba(255, 255, 255, 0.90) !important;
+  border-color: rgba(15, 23, 42, 0.12) !important;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12) !important;
+  color: #0f172a !important;
+}
+body.theme-light .glass-panel .text-slate-100,
+body.theme-light .glass-panel .text-slate-200,
+body.theme-light .glass-panel .text-slate-300 {
+  color: #1e293b !important;
+}
+body.theme-light .glass-panel .text-slate-400 {
+  color: #475569 !important;
+}
+body.theme-light .glass-panel .bg-dark-950\/80,
+body.theme-light .glass-panel .bg-dark-950 {
+  background: rgba(241, 245, 249, 0.92) !important;
+  border-color: rgba(15, 23, 42, 0.1) !important;
+}
+body.theme-light .glass-panel select {
+  background: #f8fafc !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
 }

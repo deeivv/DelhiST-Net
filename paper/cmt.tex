@@ -1,0 +1,393 @@
+%% cmt.tex — Condensed (<= 6 pages) version of manuscript 45.pdf
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{url}
+\usepackage{hyperref}
+
+\graphicspath{{figures/}}
+
+\begin{document}
+
+\title{AI-Based Smart Traffic Congestion Prediction and Signal Optimization}
+
+\author{
+\IEEEauthorblockN{1\textsuperscript{st} Dev Kumar}
+\IEEEauthorblockA{\textit{School of Computer Science and Engineering}\\
+\textit{IILM University}\\
+Greater Noida, India\\
+dev.kumar.cs28@iilm.edu}
+\and
+\IEEEauthorblockN{2\textsuperscript{nd} Asheesh Kumar}
+\IEEEauthorblockA{\textit{School of Computer Science and Engineering}\\
+\textit{IILM University}\\
+Greater Noida, India\\
+asheesh.kumar.cs28@iilm.edu}
+\and
+\IEEEauthorblockN{3\textsuperscript{rd} Shyamji Yadav}
+\IEEEauthorblockA{\textit{School of Computer Science and Engineering}\\
+\textit{IILM University}\\
+Greater Noida, India\\
+shyamji.yadav.cs28@iilm.edu}
+\and
+\IEEEauthorblockN{4\textsuperscript{th} Bibhu Krupa Pradhan}
+\IEEEauthorblockA{\textit{School of Computer Science and Engineering}\\
+\textit{IILM University}\\
+Greater Noida, India\\
+bibhu.pradhan.cs28@iilm.edu}
+\and
+\IEEEauthorblockN{5\textsuperscript{th} Saurabh Kumar Risi}
+\IEEEauthorblockA{\textit{School of Computer Science and Engineering}\\
+\textit{IILM University}\\
+Greater Noida, India\\
+saurabh.rishi.cs28@iilm.edu}
+\and
+\IEEEauthorblockN{6\textsuperscript{th} Rekha Baghel}
+\IEEEauthorblockA{\textit{School of Computer Science and Engineering}\\
+\textit{IILM University}\\
+Greater Noida, India\\
+rekha.baghel@iilm.edu}
+}
+
+\maketitle
+
+\begin{abstract}
+Urban traffic forecasting studies frequently report accuracy gains for context-aware dynamic graph neural networks, yet few evaluations control for the strongest low-cost baseline: a per-segment, hour-of-day seasonal profile fitted exclusively on training data. We conduct a leakage-audited empirical study across two real Indian road networks where every learned architecture, including our proposed backbone and all published baselines, predicts residuals relative to a train-only seasonal profile and a train-only class prior. Under this shared anchoring protocol, our network (DelhiST-Net) pairs a node-wise temporal encoder with a context-conditioned top-$k$ dynamic graph, two residual sparse graph convolutions, context fusion, and joint regression and classification heads. On a 700-segment Bhubaneswar speed benchmark, the seasonal profile alone achieves MAE 0.962~km/h ($R^2 = 0.9563$), while the full model reaches 0.955~km/h ($R^2 = 0.9560$). On congestion classification, against a node-by-hour modal prior (macro-F1 0.748, balanced accuracy 0.709), the class-weighted joint model attains macro-F1 0.704 and balanced accuracy 0.825, shifting the operating point toward minority heavy-congestion recall (0.386 to 0.738). We replicate this evaluation on a 500-segment New Delhi probe network across a monsoon window with 230 rain hours, reporting ablations, paired Wilcoxon and Diebold-Mariano tests, computational cost, and negative results transparently.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Traffic forecasting, spatio-temporal graph neural networks, context-aware learning, dynamic graphs, congestion classification, reproducibility, Indian road networks.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Short-horizon traffic forecasting underpins dynamic route guidance, adaptive signal timing, and traveler advisory systems. Spatio-temporal graph neural networks (STGNNs) have emerged as the standard paradigm, pairing spatial message passing over road graphs with recurrent, convolutional, or attention-based temporal encoders~\cite{yu2018stgcn,li2018dcrnn,wu2019gwnet,guo2019astgcn,bai2020agcrn}. Extensions have replaced fixed adjacencies with learned or time-varying graphs~\cite{diao2019,dgcrn2022,dstgtn2024,astdgcn2025}, integrated exogenous weather and incident signals~\cite{mcgcn2023,ctxkg2024,incident2025}, and coupled continuous speed regression with discrete congestion classification~\cite{li2022multitask,mugil2024,traffic4cast2022}.
+
+However, a foundational evaluation question remains open in underrepresented urban regions: do context-aware dynamic graph components still yield measurable gains once every model is benchmarked against a properly anchored, leakage-free seasonal baseline under a single controlled protocol? Recent time-series studies show that simple linear or identity-augmented baselines often rival complex attention and graph architectures~\cite{zeng2023,shao2022}. Two empirical properties in our Indian road network data reinforce this concern.
+
+First, commercial urban speed feeds exhibit strong periodicity alongside provider-side smoothing. In our 700-segment Bhubaneswar speed dataset~\cite{dsBbsr}, 66.1\% of consecutive hourly readings are identical, and 61.2\% of observed cells sit at the segment's maximum recorded speed. A simple lookup table of 24 hourly training-set means per segment already explains $R^2 = 0.9563$ of test variance at MAE 0.962~km/h. Second, congestion labels are severely skewed: 73.3\% of Bhubaneswar intervals are free-flow, while heavy congestion accounts for only 1.8\% after merging the sparse severe tier (54 cells). A node-by-hour modal classifier built solely from training frequencies achieves macro-F1 0.748 without inspecting neighboring segments or weather.
+
+We therefore ask: \emph{once all models are anchored to the strongest cheap seasonal predictor, which components of a context-aware dynamic graph forecaster still improve accuracy, and on which tasks?} Our contributions are:
+\begin{enumerate}
+\item \textbf{Anchored Multi-Task Protocol:} A profile- and prior-anchored backbone in which DelhiST-Net and five published STGNN baselines share identical inputs, causal imputation, AdamW optimization~\cite{loshchilov2019}, early stopping, and test windows (Section~\ref{sec:protocol}).
+\item \textbf{Controlled Ablation Ladder:} A four-rung graph progression (static, adaptive, traffic-only dynamic, context-conditioned dynamic) plus context, fusion, encoder, and anchoring ablations evaluated with paired Wilcoxon~\cite{wilcoxon1945} and Diebold-Mariano~\cite{diebold1995} tests (Section~\ref{sec:results}).
+\item \textbf{Two Leakage-Audited Indian Benchmarks:} Reproducible evaluation across a 700-segment Bhubaneswar speed/congestion network~\cite{dsBbsr} and a 500-segment New Delhi probe-volume network~\cite{dsDelhi} spanning 230 rain hours (Section~\ref{sec:data}).
+\item \textbf{Transparent Negative Results:} Explicit separation of established blocks from our audit, documenting where dynamic graphs, exogenous context, and multi-task heads fail to beat simpler static or seasonal alternatives (Sections~\ref{sec:related} and~\ref{sec:discussion}).
+\end{enumerate}
+
+\section{Related Work}\label{sec:related}
+\subsection{Spatio-Temporal Graph and Attention Architectures}
+Early deep traffic forecasters combined spectral or diffusion graph convolutions with gated temporal layers, including STGCN~\cite{yu2018stgcn} and DCRNN~\cite{li2018dcrnn}. Subsequent models addressed fixed-graph limits and long-range temporal dependencies: Graph WaveNet~\cite{wu2019gwnet} learned self-adaptive adjacencies with dilated causal convolutions~\cite{bai2018tcn}; ASTGCN~\cite{guo2019astgcn} introduced dual spatial-temporal attention; and AGCRN~\cite{bai2020agcrn} coupled node-adaptive parameters with data-driven graphs, alongside multi-hop extensions such as STSGCN~\cite{song2020}, MTGNN~\cite{wu2020}, and GMAN~\cite{zheng2020}. We re-implement STGCN, recurrent baselines, Graph WaveNet, ASTGCN, and AGCRN under one shared protocol. Pure attention and MLP backbones also challenge explicit graph convolutions: STAEformer~\cite{staeformer2023} paired vanilla Transformers~\cite{vaswani2017} with adaptive spatio-temporal embeddings, PDFormer~\cite{jiang2023pdformer} added propagation-delay masking, and STID~\cite{shao2022} used simple spatio-temporal identity embeddings. We include a graph-free temporal Transformer and a protocol-matched STAEformer* variant.
+
+\subsection{Dynamic Graphs, Context Fusion, and Multi-Task Heads}
+Time-varying graph generation has been explored via static learned embeddings~\cite{wu2019gwnet,bai2020agcrn}, per-step dynamic graphs from hidden states~\cite{diao2019,dgcrn2022,dstgtn2024,astdgcn2025}, and interactive multi-graph architectures~\cite{liu2024interactive}. Exogenous weather, calendar, and incident features have been fused via multimodal attention~\cite{mcgcn2023}, knowledge graphs~\cite{ctxkg2024}, and incident-conditioned convolutions~\cite{incident2025}, while multi-scale meta-graph learning~\cite{megacrn2023} informs our dilation ablations. Joint speed and congestion prediction has been studied in sparse and multi-graph settings~\cite{li2022multitask,mugil2024,traffic4cast2022}. Because these mechanisms are established, we treat dynamic adjacency, weather/calendar fusion, and multi-task heads as controlled experimental factors rather than novel proposals.
+
+\section{Datasets and Leakage Audit}\label{sec:data}
+Table~\ref{tab:data} summarizes the two CC BY 4.0 datasets.
+
+\begin{table}[t]
+\centering
+\caption{Summary of the Two Real-World Indian Traffic Benchmarks}
+\label{tab:data}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcc}
+\toprule
+Property & Bhubaneswar & Delhi \\
+\midrule
+Target variable & speed (km/h) & probe count ($\text{h}^{-1}$) \\
+Nodes ($N$) & 700 & 500 \\
+Hourly steps & 394 & 480 \\
+Period (UTC) & 2025-12-31 to 2026-01-17 & 2024-08-10 to 2024-08-30 \\
+Observed cells & 89.3\% & 100.0\% \\
+Mean / SD & 33.14 / 8.97 & 470.87 / 372.70 \\
+Classes ($K=3$) & free / mild / heavy & low / medium / high \\
+Graph density & 0.0154 & 0.0188 \\
+Train/val/test & 65/17.5/17.5\% & 60/20/20\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Bhubaneswar Speed Benchmark:} A public hourly TomTom Traffic Flow snapshot across 700 road segments~\cite{dsBbsr} (394 intervals). Exactly 89.3\% of cells are valid; missing entries are flagged and never imputed in evaluation targets. Congestion labels follow speed-ratio thresholds (\texttt{currentSpeed}/\texttt{freeFlowSpeed}): free-flow ($\ge 0.90$), mild ($0.70$--$0.90$), moderate ($0.40$--$0.70$), and severe ($<0.40$). Because severe contains only 54 cells, we merge moderate and severe into heavy congestion and evaluate with class-weighted cross-entropy and per-class recall.
+
+\textbf{New Delhi Probe Network:} Derived from a public TomTom Area-Analysis export~\cite{dsDelhi} across 24,938 segments (2024-08-11 to 2024-08-30). Filtering for $\ge 90\%$ training observation and length $\ge 40$~m yields 11,005 candidates; stratified sampling by road class and ranking by mean probe count gives 500 nodes with 571 physical-connectivity edges (shared endpoints within 25~m). Lacking speed ground truth, Delhi evaluates probe-volume regression (probes/h) and relative demand-regime classification via training-block per-segment terciles of $\log(1+\text{count})$.
+
+\textbf{Exogenous Weather and Leakage Controls:} Hourly weather from Open-Meteo ERA5~\cite{dsWeather} covers temperature, humidity, dew point, precipitation, rain, cloud cover, wind speed, gusts, WMO code, and surface pressure. Only historical weather enters the temporal encoder; future decoder context is restricted to deterministic calendar and holiday indicators. Delhi spans 230 rain hours versus 7 in Bhubaneswar. Each timeline is split into contiguous chronological blocks; a window belongs to a split only if its entire $(T+H)$ span lies strictly inside that block. Scalers, seasonal profiles, class priors, and terciles are fitted solely on training data, and missing encoder inputs are causally forward-filled without backward peeking.
+
+\section{Methodology}\label{sec:method}
+\subsection{Problem Formulation and Anchoring}
+Given a road graph $G=(V,E)$ with $|V|=N$ segments, lookback $T=12$~hours, and horizon $H=6$~hours, the model jointly predicts continuous targets $\hat{y}_{t+1:t+H,n} \in \mathbb{R}$ and class probabilities $\hat{p}_{t+1:t+H,n} \in \Delta^{K-1}$ ($K=3$) at each node $n \in V$. Let $\pi_n(h)$ denote the training-block mean target at node $n$ and hour-of-day $h$, and $\ell_{n,k}(h)$ the smoothed log training frequency of class $k$. Every model predicts additive residuals relative to these anchors:
+\begin{align}\label{eq:anchor}
+\hat{y}_{t+h,n} &= \pi_n(h) + \Delta_\theta(\cdot)_{h,n}, \nonumber\\
+\hat{p}_{t+h,n} &= \text{softmax}\!\left(\ell_n(h) + g_\theta(\cdot)_{h,n}\right),
+\end{align}
+where $\Delta_\theta$ and $g_\theta \in \mathbb{R}^K$ are learned regression and logit residuals, forcing networks to model spatio-temporal deviations rather than memorizing diurnal cycles.
+
+\subsection{Model Backbone (DelhiST-Net)}
+Each node-hour input comprises 11 channels: causally forward-filled standardized target, binary observation mask, seasonal profile value, and eight calendar features. A linear projection maps inputs into width $d=32$, summing a learnable node embedding and static road-attribute projection. A shared-weight node-wise temporal encoder processes the sequence, ablating a two-layer pre-norm Transformer~\cite{vaswani2017} (4 heads) and a multi-scale causal TCN~\cite{bai2018tcn} (dilations $\{1,2,4\}$ with softmax-gated GLUs).
+
+To build a context-conditioned dynamic graph, the pooled temporal state $z_{t,n}$ and window-mean exogenous context $\bar{c}_t$ form low-rank query/key projections $q_{t,n}, k_{t,m} \in \mathbb{R}^r$. Unnormalized edge logits are:
+\begin{equation}\label{eq:logits}
+\ell_{t,nm} = \tau \frac{q_{t,n}^\top k_{t,m}}{\sqrt{r}} + \log(A^s_{nm}+\epsilon) + \log(A^a_{nm}+\epsilon),
+\end{equation}
+where $\tau$ is a learnable temperature, $A^s$ is a Gaussian $k$-NN graph fused with physical road topology, $A^a = \text{rowsoftmax}(\text{ReLU}(E_1 E_2^\top))$ is a learned adaptive adjacency, and $\epsilon > 0$ ensures stability. Retaining the top-$k$ ($k=6$) neighbors per node with row-softmax yields sparse attention weights $\alpha_{nm}$. Two residual sparse GCN layers update node states:
+{\small
+\begin{equation}\label{eq:gcn}
+H^{(l+1)} = \text{LN}\!\Bigl(H^{(l)} + \text{Dropout}\!\Bigl(\text{GELU}\Bigl(W^{(l)} \!\sum_{m \in \mathcal{N}_k(n)}\! \alpha_{nm} H^{(l)}_m\Bigr)\Bigr)\Bigr),
+\end{equation}
+}
+reducing message-passing complexity from $\mathcal{O}(BTN^2d)$ to $\mathcal{O}(BTNkd)$. Encoded context features are merged with spatial features via attention, gated, or concatenation fusion, followed by an identity skip re-injecting node and static embeddings. A shared horizon decoder conditions on future calendar embeddings $C^{\text{fut}}_{t+1:t+H}$ and branches into regression and classification heads.
+
+\subsection{Multi-Task Training Objective}
+We train over observed cells $\mathcal{M}$ and valid class cells $\mathcal{V}$:
+{\small
+\begin{equation}\label{eq:loss}
+\mathcal{L} = \frac{\lambda_s}{|\mathcal{M}|}\!\sum_{(h,n)\in\mathcal{M}}\!|\hat{y}_{h,n} - y_{h,n}| - \frac{\lambda_c}{|\mathcal{V}|}\!\sum_{(h,n)\in\mathcal{V}}\!w_{k(h,n)} \log p_{h,n,k(h,n)},
+\end{equation}
+}
+with $\lambda_s=1$, $\lambda_c=0.5$, and inverse-frequency weights $w_k$ (unobserved entries masked via \texttt{ignore\_index}).
+
+\section{Experimental Protocol}\label{sec:protocol}
+We compare DelhiST-Net against three non-learned references (persistence, train-only historical average, node-by-hour class prior), five temporal baselines (linear VAR-style AR, LSTM, GRU, multi-scale TCN, graph-free temporal Transformer), and five protocol-matched STGNN baselines: STGCN*~\cite{yu2018stgcn}, AGCRN*~\cite{bai2020agcrn}, Graph WaveNet*~\cite{wu2019gwnet}, ASTGCN*~\cite{guo2019astgcn}, and STAEformer*~\cite{staeformer2023}. Asterisks denote re-implementations sharing our anchored backbone, top-$k$ sparse message passing, and width $d=32$ on CPU.
+
+Our ablation ladder varies graph structure ($A_0$ static, $A_1$ adaptive, $A_2$ traffic-only dynamic, $A_3$ context-conditioned dynamic), exogenous context (none, weather-only, calendar-only), fusion (attention, gated, concat), temporal encoder (Transformer, single-scale TCN, multi-scale TCN), task heads (speed-only, classification-only), and anchoring (profile off, prior off, both off). Models train with AdamW~\cite{loshchilov2019} (lr $4\times 10^{-3}$, weight decay $5\times 10^{-4}$, batch size 32, grad clip 1.0) for up to 20 epochs with early stopping patience 6 on validation MAE (or negative macro-F1 for classification-only). Baselines and ablations use seeds 13 and 29; the full model uses seeds 13, 29, and 47. Paired window-level inference on seed-13 predictions uses Wilcoxon signed-rank tests~\cite{wilcoxon1945} ($p_W$), 1000-resample bootstrap 95\% CIs, and zero-lag Diebold-Mariano tests~\cite{diebold1995} ($p_{\text{DM}}$).
+
+\section{Results}\label{sec:results}
+\subsection{RQ1: Baseline Comparison on Speed and Probe Volume}
+Table~\ref{tab:bbsr} reports Bhubaneswar results. The historical average sets a demanding reference at MAE 0.962~km/h ($R^2=0.9563$). All neural models span a narrow band from 0.952~km/h (GRU) to 0.959~km/h (STAEformer*), with DelhiST-Net (full) at 0.955~km/h ($R^2=0.9560$). Point-speed ranking among neural architectures is therefore not meaningfully separated.
+
+For congestion classification, against the node-by-hour class prior (accuracy 0.8974, macro-F1 0.748, balanced accuracy 0.709, ROC-AUC 0.8113, PR-AUC 0.635), DelhiST-Net (full) achieves macro-F1 0.704, balanced accuracy 0.825, ROC-AUC 0.9465, and PR-AUC 0.780 at accuracy 0.8551. As shown in Fig.~\ref{fig:cm}, class-weighted training boosts recall on the 1.8\% heavy-congestion minority class from 0.386 to 0.738 (3,153 of 4,272 test instances), trading overall accuracy for minority sensitivity.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.78\columnwidth]{fig_confusion_bbsr.png}
+\caption{Row-normalized confusion matrix for DelhiST-Net (full) on Bhubaneswar, showing 0.74 recall on the minority heavy class.}
+\label{fig:cm}
+\end{figure}
+
+On New Delhi (Table~\ref{tab:delhi}), unsmoothed probe counts exhibit higher variance: the historical average attains MAE 67.562~probes/h ($R^2=0.9240$), outperforming DelhiST-Net (full) at 79.571~probes/h ($R^2=0.9016$). Conversely, for demand-regime separation, the full model improves macro-F1 to 0.743, balanced accuracy to 0.741, and ROC-AUC to 0.9074 over the class prior (accuracy 0.7025, macro-F1 0.7025, ROC-AUC 0.7798).
+
+\begin{table}[t]
+\centering
+\caption{Bhubaneswar Speed and Congestion Results (Mean Over Seeds)}
+\label{tab:bbsr}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+Model & MAE (sd) & RMSE & $R^2$ & Macro-F1 & Bal.\ Acc. & Params \\
+\midrule
+Persistence & 2.074 & 3.828 & 0.8145 & -- & -- & -- \\
+Historical average & 0.962 & 1.857 & 0.9563 & -- & -- & -- \\
+Linear AR (VAR) & 1.008 (0.015) & 1.880 & 0.9553 & 0.692 & 0.814 & 3,192 \\
+LSTM & 0.953 (0.001) & 1.848 & 0.9568 & 0.667 & 0.822 & 35,300 \\
+GRU & 0.952 (0.000) & 1.849 & 0.9567 & 0.662 & 0.821 & 33,188 \\
+Multi-scale TCN & 0.957 (0.001) & 1.850 & 0.9567 & 0.635 & 0.810 & 45,479 \\
+Temporal Transformer & 0.956 (0.003) & 1.852 & 0.9566 & 0.672 & 0.821 & 45,988 \\
+STGCN* & 0.954 (0.000) & 1.849 & 0.9567 & 0.640 & 0.812 & 45,480 \\
+AGCRN* & 0.955 (0.002) & 1.850 & 0.9567 & 0.671 & 0.823 & 50,725 \\
+Graph WaveNet* & 0.955 (0.003) & 1.849 & 0.9567 & 0.644 & 0.815 & 56,680 \\
+ASTGCN* & 0.956 (0.000) & 1.851 & 0.9566 & 0.638 & 0.811 & 57,701 \\
+STAEformer* & 0.959 (0.003) & 1.852 & 0.9566 & 0.661 & 0.816 & 57,189 \\
+Context + static & 0.953 (0.002) & 1.857 & 0.9563 & 0.713 & 0.823 & 48,646 \\
+DelhiST-Net (full) & 0.955 (0.003) & 1.865 & 0.9560 & 0.704 & 0.825 & 60,598 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{New Delhi Probe Volume and Demand-Regime Results (Mean Over Seeds)}
+\label{tab:delhi}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+Model & MAE (sd) & RMSE & $R^2$ & Macro-F1 & Bal.\ Acc. & Params \\
+\midrule
+Historical average & 67.562 & 107.130 & 0.9240 & -- & -- & -- \\
+Persistence & 176.624 & 274.885 & 0.4999 & -- & -- & -- \\
+LSTM & 71.045 (1.665) & 111.368 & 0.9178 & 0.740 & 0.739 & 28,964 \\
+STGCN* & 70.094 (2.068) & 111.115 & 0.9182 & 0.725 & 0.721 & 39,144 \\
+AGCRN* & 71.074 (1.122) & 112.136 & 0.9168 & 0.735 & 0.737 & 41,189 \\
+ASTGCN* & 68.165 (0.033) & 105.900 & 0.9258 & 0.728 & 0.729 & 48,165 \\
+Context + static & 81.220 (5.941) & 125.992 & 0.8947 & 0.723 & 0.721 & 42,310 \\
+DelhiST-Net (full) & 79.571 (6.243) & 121.780 & 0.9016 & 0.743 & 0.741 & 51,062 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\subsection{RQ2: Ablation Ladder Analysis}
+Table~\ref{tab:ablation} isolates each component on Bhubaneswar. Moving up the four-rung graph ladder yields static (0.953~km/h, F1 0.713), adaptive (0.953, F1 0.703), traffic-only dynamic (0.953, F1 0.694), and context-conditioned dynamic (0.955, F1 0.704). The static rung achieves both the lowest MAE and highest joint macro-F1, showing that dynamic graph conditioning does not outperform static road topology. Removing exogenous context shifts MAE from 0.955 to 0.956~km/h and drops macro-F1 from 0.704 to 0.638. Single-task specialization yields 0.948~km/h MAE (speed-only) and 0.716 macro-F1 (classification-only). Disabling anchoring degrades performance sharply: removing the profile anchor raises MAE to 1.071~km/h, removing the class prior drops macro-F1 to 0.576, and disabling both yields 1.107~km/h MAE and 0.669 macro-F1.
+
+\begin{table}[t]
+\centering
+\caption{Ablation Ladder on Bhubaneswar (Relative to Full Model)}
+\label{tab:ablation}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+Model Variant & MAE (sd) & RMSE & $R^2$ & Macro-F1 & Bal.\ Acc. & Params \\
+\midrule
+Static graph & 0.953 (0.002) & 1.857 & 0.9563 & 0.713 & 0.823 & 48,646 \\
+Adaptive graph & 0.953 (0.006) & 1.854 & 0.9565 & 0.703 & 0.826 & 59,846 \\
+Traffic-only dynamic & 0.953 (0.002) & 1.858 & 0.9563 & 0.694 & 0.826 & 60,358 \\
+Dynamic (no context) & 0.956 (0.000) & 1.851 & 0.9566 & 0.638 & 0.811 & 57,701 \\
+Concat fusion & 0.955 (0.013) & 1.856 & 0.9564 & 0.673 & 0.823 & 61,589 \\
+Gated fusion & 0.958 (0.003) & 1.861 & 0.9562 & 0.701 & 0.823 & 59,542 \\
+Single-scale TCN & 0.960 (0.001) & 1.854 & 0.9565 & 0.679 & 0.821 & 47,671 \\
+Multi-scale TCN & 0.956 (0.003) & 1.860 & 0.9562 & 0.698 & 0.825 & 60,089 \\
+\textbf{DelhiST-Net (full)} & 0.955 (0.003) & 1.865 & 0.9560 & 0.704 & 0.825 & 60,598 \\
+Weather only & 0.954 (0.005) & 1.850 & 0.9567 & 0.691 & 0.818 & 59,926 \\
+Calendar only & 0.958 (0.002) & 1.862 & 0.9561 & 0.678 & 0.825 & 60,262 \\
+Speed only & 0.948 (0.015) & 1.864 & 0.9560 & -- & -- & 60,598 \\
+Classification only & -- & -- & -- & 0.716 & 0.818 & 60,598 \\
+No profile anchor & 1.071 (0.009) & 2.129 & 0.9426 & 0.709 & 0.835 & 60,598 \\
+No prior anchor & 0.960 (0.005) & 1.856 & 0.9564 & 0.576 & 0.764 & 60,598 \\
+No anchoring & 1.107 (0.031) & 2.152 & 0.9413 & 0.669 & 0.816 & 60,598 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\subsection{RQ3: Paired Window-Level Significance}
+Tables~\ref{tab:stats_bbsr} and~\ref{tab:stats_delhi} report paired window-level tests on seed-13 predictions. On Bhubaneswar, although 7 of 13 comparisons reach $p_W < 0.05$, bootstrap CIs exclude zero and $p_{\text{DM}} < 0.05$ hold for only two comparisons: removing all anchoring ($\Delta\text{MAE} = -0.172$~km/h, $p_W = 2.4\times 10^{-9}$) and removing the profile anchor ($\Delta\text{MAE} = -0.120$~km/h, $p_W = 6.3\times 10^{-6}$). Every other difference is at most 0.001~km/h, confirming seasonal anchoring as the sole practically meaningful paired effect. On Delhi, the historical average and lighter baselines significantly outperform the context-conditioned dynamic graph ($p_W \le 4.1\times 10^{-5}$).
+
+\begin{table}[t]
+\centering
+\caption{Paired Per-Window Comparison on Bhubaneswar (Seed 13). Negative $\Delta$MAE Favors DelhiST-Net.}
+\label{tab:stats_bbsr}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+Comparison & $\Delta$MAE & 95\% CI & $p_W$ & $p_{\text{DM}}$ \\
+\midrule
+STGCN* vs DelhiST-Net & +0.003 & [-0.006, +0.012] & 0.4552 & 0.4955 \\
+AGCRN* vs DelhiST-Net & +0.003 & [-0.005, +0.012] & 0.0547 & 0.4824 \\
+Graph WaveNet* vs DelhiST-Net & -0.000 & [-0.009, +0.009] & 0.0114 & 0.9562 \\
+ASTGCN* vs DelhiST-Net & +0.001 & [-0.009, +0.011] & 0.0282 & 0.8189 \\
+STAEformer* vs DelhiST-Net & +0.001 & [-0.008, +0.009] & 0.0379 & 0.8972 \\
+Historical avg vs DelhiST-Net & -0.005 & [-0.013, +0.002] & 0.3870 & 0.2314 \\
+Static graph vs DelhiST-Net & +0.006 & [-0.000, +0.012] & 0.9130 & 0.0941 \\
+Traffic-only dyn.\ vs DelhiST-Net & +0.005 & [-0.002, +0.011] & 0.5418 & 0.1840 \\
+Dynamic (no ctx) vs DelhiST-Net & +0.001 & [-0.009, +0.011] & 0.0282 & 0.8189 \\
+No anchoring vs DelhiST-Net & -0.172 & [-0.212, -0.133] & $2.4\times 10^{-9}$ & $<10^{-12}$ \\
+No profile anchor vs DelhiST-Net & -0.120 & [-0.164, -0.073] & $6.3\times 10^{-6}$ & $3.1\times 10^{-7}$ \\
+No prior anchor vs DelhiST-Net & -0.007 & [-0.015, +0.001] & 0.0018 & 0.1024 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Paired Per-Window Comparison on Delhi (Seed 13). Negative $\Delta$MAE Favors DelhiST-Net.}
+\label{tab:stats_delhi}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+Comparison & $\Delta$MAE & 95\% CI & $p_W$ & $p_{\text{DM}}$ \\
+\midrule
+STGCN* vs DelhiST-Net & +15.353 & [+10.184, +20.628] & $6.9\times 10^{-7}$ & $6.5\times 10^{-9}$ \\
+AGCRN* vs DelhiST-Net & +12.118 & [+7.656, +16.927] & $4.1\times 10^{-5}$ & $1.2\times 10^{-6}$ \\
+ASTGCN* vs DelhiST-Net & +15.797 & [+10.768, +21.084] & $3.7\times 10^{-6}$ & $1.9\times 10^{-9}$ \\
+Static graph vs DelhiST-Net & -1.436 & [-6.817, +4.365] & 0.2548 & 0.6249 \\
+Historical avg vs DelhiST-Net & +16.423 & [+10.161, +22.652] & $8.3\times 10^{-8}$ & $1.8\times 10^{-7}$ \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\subsection{RQ4: Horizon Error and Computational Cost}
+Table~\ref{tab:horizon} shows error progression across $h=1\dots 6$. On Bhubaneswar, DelhiST-Net stays marginally below the 0.962~km/h seasonal reference for $h=1\dots 5$ before rising to 0.993~km/h at $h=6$. On Delhi, error grows monotonically from 79.998 to 87.706~probes/h, remaining above the 67.562~probes/h profile at every step; small rain strata (62 test rain hours) limit formal stratified testing. On CPU (4 threads, batch size 32), DelhiST-Net (full) requires 60,598 parameters and 688.4~s on Bhubaneswar, roughly $5.7\times$ slower than GRU (120.4~s, 33,188 params) and $6.2\times$ slower than LSTM (110.7~s, 35,300 params) without superior point-speed accuracy.
+
+\begin{table}[t]
+\centering
+\caption{Test MAE by Forecast Horizon $h$ (Hours Ahead) for DelhiST-Net (Full, Seed 13)}
+\label{tab:horizon}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+Dataset & $h=1$ & $h=2$ & $h=3$ & $h=4$ & $h=5$ & $h=6$ \\
+\midrule
+Bhubaneswar (km/h) & 0.952 & 0.949 & 0.947 & 0.948 & 0.952 & 0.993 \\
+Delhi (probes/h) & 79.998 & 81.399 & 83.129 & 85.060 & 86.618 & 87.706 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\section{Discussion and Limitations}\label{sec:discussion}
+\subsection{Why Point Regression Gains Remain Elusive}
+On Bhubaneswar, a training-fitted linear correction mapping the last observed deviation to the target deviation yields $\beta = 0.124$ and degrades test MAE to 1.038~km/h (worse than 0.962~km/h), showing minimal headroom for deviation modeling. On Delhi, the regression gap stems from early overfitting: DelhiST-Net (full) hits validation optima at epochs 4 and 6 across seeds, whereas lighter recurrent and graph baselines continue improving through epochs 7--20 across the 271 training windows.
+
+\subsection{Which Components Pay for Themselves}
+\begin{itemize}
+\item \textbf{Seasonal and Prior Anchoring:} Essential on both benchmarks; switching anchoring off degrades Bhubaneswar MAE by 0.152~km/h (0.955 to 1.107~km/h) and drops macro-F1 from 0.704 to 0.669.
+\item \textbf{Class-Weighted Multi-Task Classification:} Effective at minority recall, raising heavy-congestion recall from 0.386 to 0.738 and ROC-AUC from 0.8113 to 0.9465 at the expected cost of lower overall accuracy.
+\item \textbf{Context-Conditioned Dynamic Graph:} Does not pay for itself; static topology matches or beats it on Bhubaneswar MAE (0.953 vs.\ 0.955~km/h) and macro-F1 (0.713 vs.\ 0.704), and incurs higher overfitting risk on Delhi.
+\end{itemize}
+
+\subsection{Limitations and Threats to Validity}
+Seven constraints bound our findings: (1) datasets span 16.4 and 20.0 days, precluding weekly seasonality under $T=12, H=6$; (2) all models operate at CPU scale ($\le 61,589$ params, width 32, top-6 neighborhoods); (3) baselines use two seeds and the full model uses three, so paired tests reflect window-level variance; (4) 66.1\% consecutive-hour identity in Bhubaneswar caps achievable gains; (5) Delhi lacks speed ground truth and measures probe volume only; (6) all seven Bhubaneswar rain hours fall in the training block, restricting test weather evaluation to Delhi's 62 rain hours; and (7) road connectivity relies on 25~m endpoint proximity rather than a surveyed lane-level graph.
+
+\section{Conclusion}\label{sec:conclusion}
+We audited whether context-aware dynamic graph networks improve urban traffic forecasting when anchored to train-only seasonal profiles and class priors. Across two Indian road networks, evidence splits by task: for point speed and probe-volume regression, the seasonal profile (0.962~km/h on Bhubaneswar; 67.562~probes/h on Delhi) is not meaningfully surpassed by dynamic graph conditioning; for congestion and demand classification, class-weighted multi-task learning substantially improves minority-class recall (0.386 to 0.738) and ROC-AUC (0.8113 to 0.9465). Future work should acquire multi-month, unsmoothed loop-detector speed records across Indian arterial corridors.
+
+\section*{Acknowledgment}
+No external funding supported this research. The authors acknowledge the maintainers of the Bhubaneswar and New Delhi public traffic datasets and the Open-Meteo ERA5 archive for releasing their records under CC BY 4.0.
+
+\begin{thebibliography}{32}
+\bibitem{yu2018stgcn} B.~Yu, H.~Yin, and Z.~Zhu, ``Spatio-temporal graph convolutional networks: A deep learning framework for traffic forecasting,'' in \textit{Proc. IJCAI}, 2018, pp. 3634--3640.
+\bibitem{li2018dcrnn} Y.~Li, R.~Yu, C.~Shahabi, and Y.~Liu, ``Diffusion convolutional recurrent neural network: Data-driven traffic forecasting,'' in \textit{ICLR}, 2018.
+\bibitem{wu2019gwnet} Z.~Wu, S.~Pan, G.~Long, J.~Jiang, and C.~Zhang, ``Graph wavenet for deep spatial-temporal graph modeling,'' in \textit{Proc. IJCAI}, 2019, pp. 1907--1913.
+\bibitem{guo2019astgcn} S.~Guo, Y.~Lin, N.~Feng, C.~Song, and H.~Wan, ``Attention based spatial-temporal graph convolutional networks for traffic flow forecasting,'' in \textit{Proc. AAAI}, 2019, pp. 922--929.
+\bibitem{bai2020agcrn} L.~Bai, L.~Yao, C.~Li, X.~Wang, and C.~Wang, ``Adaptive graph convolutional recurrent network for traffic forecasting,'' in \textit{NeurIPS}, 2020, pp. 17804--17815.
+\bibitem{diao2019} Z.~Diao, X.~Wang, D.~Zhang, Y.~Liu, and K.~Xie, ``Dynamic spatial-temporal graph convolutional neural networks for traffic forecasting,'' in \textit{Proc. AAAI}, 2019, pp. 890--897.
+\bibitem{dgcrn2022} F.~Li et al., ``Dynamic graph convolutional recurrent network for traffic prediction: Benchmark and solution,'' \textit{ACM TKDD}, 2022.
+\bibitem{dstgtn2024} Y.~Huang et al., ``DST-GTN: Dynamic spatio-temporal graph transformer network for traffic forecasting,'' \textit{arXiv:2404.11996}, 2024.
+\bibitem{astdgcn2025} Z.~Xiao et al., ``An adaptive spatiotemporal dynamic graph convolutional network for traffic prediction,'' \textit{Scientific Reports}, 2025.
+\bibitem{mcgcn2023} Z.~Zhang et al., ``Incorporating multimodal context information into traffic speed forecasting through graph deep learning,'' \textit{IJGIS}, 2023.
+\bibitem{ctxkg2024} Z.~Zhang et al., ``Context-aware knowledge graph framework for traffic speed forecasting using graph neural network,'' \textit{IEEE T-ITS}, 2024.
+\bibitem{incident2025} X.~Zheng, Z.~Luo, and J.~Hu, ``Spatial-temporal incident-aware dynamic graph convolution networks for traffic flow prediction,'' \textit{Expert Syst. Appl.}, 2025.
+\bibitem{li2022multitask} Z.~Li, Z.~Li, and J.~Gong, ``Multi-task learning for sparse traffic forecasting,'' \textit{arXiv:2211.09984}, 2022.
+\bibitem{mugil2024} Y.~Liu et al., ``MuGIL: A multi-graph interaction learning network for multi-task traffic prediction,'' \textit{Knowl.-Based Syst.}, 2024.
+\bibitem{traffic4cast2022} M.~Kopp et al., ``Traffic4cast at NeurIPS 2021: Temporal and spatial few-shot transfer learning in gridded geo-spatial processes,'' \textit{arXiv:2203.17070}, 2022.
+\bibitem{zeng2023} A.~Zeng, M.~Chen, L.~Zhang, and Q.~Xu, ``Are transformers effective for time series forecasting?'' in \textit{Proc. AAAI}, 2023, pp. 11121--11128.
+\bibitem{shao2022} Z.~Shao et al., ``Spatial-temporal identity: A simple yet effective baseline for multivariate time series forecasting,'' in \textit{Proc. CIKM}, 2022, pp. 4454--4458.
+\bibitem{dsBbsr} S.~Routaray, ``Bhubaneswar city hourly traffic dataset,'' 2026, Kaggle, CC BY 4.0.
+\bibitem{loshchilov2019} I.~Loshchilov and F.~Hutter, ``Decoupled weight decay regularization,'' in \textit{ICLR}, 2019.
+\bibitem{wilcoxon1945} F.~Wilcoxon, ``Individual comparisons by ranking methods,'' \textit{Biometrics Bulletin}, vol. 1, no. 6, pp. 80--83, 1945.
+\bibitem{diebold1995} F.~X. Diebold and R.~S. Mariano, ``Comparing predictive accuracy,'' \textit{J. Bus. Econ. Stat.}, vol. 13, no. 3, pp. 253--263, 1995.
+\bibitem{dsDelhi} R.~Madhuwala, ``New Delhi traffic probe and analytics 2024,'' 2024, Kaggle, CC BY 4.0.
+\bibitem{bai2018tcn} S.~Bai, J.~Z. Kolter, and V.~Koltun, ``An empirical evaluation of generic convolutional and recurrent networks for sequence modeling,'' \textit{arXiv:1803.01271}, 2018.
+\bibitem{song2020} C.~Song, Y.~Lin, S.~Guo, and H.~Wan, ``Spatial-temporal synchronous graph convolutional networks,'' in \textit{Proc. AAAI}, 2020, pp. 914--921.
+\bibitem{wu2020} Z.~Wu et al., ``Connecting the dots: Multivariate time series forecasting with graph neural networks,'' in \textit{Proc. KDD}, 2020, pp. 753--763.
+\bibitem{zheng2020} C.~Zheng, X.~Fan, C.~Wang, and J.~Qi, ``GMAN: A graph multi-attention network for traffic prediction,'' in \textit{Proc. AAAI}, 2020, pp. 1234--1241.
+\bibitem{liu2024interactive} A.~Liu and Y.~Zhang, ``Spatial-temporal dynamic graph convolutional network with interactive learning for traffic forecasting,'' \textit{IEEE T-ITS}, 2024.
+\bibitem{staeformer2023} H.~Liu et al., ``Spatio-temporal adaptive embedding makes vanilla transformer SOTA for traffic forecasting,'' in \textit{Proc. CIKM}, 2023, pp. 4125--4129.
+\bibitem{vaswani2017} A.~Vaswani et al., ``Attention is all you need,'' in \textit{NeurIPS}, 2017, pp. 5998--6008.
+\bibitem{jiang2023pdformer} J.~Jiang, C.~Han, W.~X. Zhao, and J.~Wang, ``PDFormer: Propagation delay-aware dynamic long-range transformer for traffic flow prediction,'' in \textit{Proc. AAAI}, 2023, pp. 4365--4373.
+\bibitem{megacrn2023} R.~Jiang et al., ``Spatio-temporal meta-graph learning for traffic forecasting,'' in \textit{Proc. AAAI}, 2023, pp. 8078--8086.
+\bibitem{dsWeather} Open-Meteo, ``Historical weather API (ERA5 archive),'' 2026, CC BY 4.0.
+\end{thebibliography}
+
+\end{document}

@@ -13,6 +13,7 @@ const state = {
   isPlaying: false,
   playSpeed: 1,
   playTimer: null,
+  mapMode: 'prediction', // 'prediction' or 'error'
   roadFilter: 'all',
   activeLayers: {
     road_graph: true,
@@ -60,6 +61,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   renderPaperAnalytics();
   setupFiguresGallery();
   if (window.lucide) lucide.createIcons();
+
+  // Auto-start live forecast stream so the map immediately animates across horizons
+  if (!state.isPlaying) {
+    togglePlay();
+  }
 });
 
 // Keyboard shortcuts for presentation slides and modals
@@ -120,10 +126,9 @@ function initMap() {
 
   L.control.zoom({ position: 'bottomright' }).addTo(state.map);
 
-  // Dark cartography tile layer with graceful fallback
-  const tileLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-    maxZoom: 19,
-    subdomains: 'abcd'
+  // Keyless OpenStreetMap tile layer (styled dark via CSS filter)
+  const tileLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19
   });
   tileLayer.addTo(state.map);
 }
@@ -142,15 +147,15 @@ function switchCity(city) {
   const delhiBtn = document.getElementById('city-btn-delhi');
 
   if (city === 'bbsr') {
-    bbsrBtn.className = 'city-btn px-3 py-1 rounded text-xs font-medium bg-cyan-600 text-white shadow transition flex items-center space-x-1.5';
-    delhiBtn.className = 'city-btn px-3 py-1 rounded text-xs font-medium text-gray-400 hover:text-white transition flex items-center space-x-1.5';
+    bbsrBtn.className = 'city-btn px-2.5 py-1 rounded-md text-xs font-medium bg-blue-600 text-white transition flex items-center space-x-1.5';
+    delhiBtn.className = 'city-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-400 hover:text-slate-100 transition flex items-center space-x-1.5';
     if (state.map) state.map.flyTo([20.2961, 85.8245], 13);
     document.getElementById('road-filter-trunk').textContent = 'Trunk';
     document.getElementById('road-filter-primary').textContent = 'Primary';
     document.getElementById('road-filter-secondary').textContent = 'Secondary';
   } else {
-    delhiBtn.className = 'city-btn px-3 py-1 rounded text-xs font-medium bg-cyan-600 text-white shadow transition flex items-center space-x-1.5';
-    bbsrBtn.className = 'city-btn px-3 py-1 rounded text-xs font-medium text-gray-400 hover:text-white transition flex items-center space-x-1.5';
+    delhiBtn.className = 'city-btn px-2.5 py-1 rounded-md text-xs font-medium bg-blue-600 text-white transition flex items-center space-x-1.5';
+    bbsrBtn.className = 'city-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-400 hover:text-slate-100 transition flex items-center space-x-1.5';
     if (state.map) state.map.flyTo([28.5850, 77.1650], 12);
     document.getElementById('road-filter-trunk').textContent = 'FRC 1-2';
     document.getElementById('road-filter-primary').textContent = 'FRC 3-4';
@@ -178,18 +183,10 @@ function switchTab(tabId) {
     const btn = document.getElementById(`tab-btn-${t}`);
     if (t === tabId) {
       el.classList.remove('hidden');
-      if (t === 'teacher-viva') {
-        btn.className = 'nav-tab px-4 py-1.5 rounded-lg text-xs font-semibold flex items-center space-x-2 transition text-white border border-amber-500 bg-amber-600 shadow';
-      } else {
-        btn.className = 'nav-tab px-4 py-1.5 rounded-lg text-xs font-semibold flex items-center space-x-2 transition bg-cyan-600 text-white shadow';
-      }
+      btn.className = 'nav-tab px-3 py-1.5 rounded-md text-xs font-medium flex items-center space-x-1.5 transition bg-blue-600 text-white';
     } else {
       el.classList.add('hidden');
-      if (t === 'teacher-viva') {
-        btn.className = 'nav-tab px-4 py-1.5 rounded-lg text-xs font-semibold flex items-center space-x-2 transition text-amber-400 hover:text-amber-300 border border-amber-500/20 bg-amber-500/10';
-      } else {
-        btn.className = 'nav-tab px-4 py-1.5 rounded-lg text-xs font-semibold flex items-center space-x-2 transition text-gray-400 hover:text-white';
-      }
+      btn.className = 'nav-tab px-3 py-1.5 rounded-md text-xs font-medium flex items-center space-x-1.5 transition text-slate-400 hover:text-slate-100';
     }
   });
 
@@ -252,13 +249,13 @@ function renderDigitalTwin() {
   const badge = document.getElementById('hud-weather-badge');
   if (w.precipitation > 2.5) {
     badge.textContent = 'Monsoon Rain';
-    badge.className = 'px-2 py-0.5 rounded text-[10px] font-semibold bg-rose-950 text-rose-300 border border-rose-800/80 animate-pulse';
+    badge.className = 'px-1.5 py-0.5 rounded text-[10px] font-medium bg-rose-950/60 text-rose-300 border border-rose-800/60';
   } else if (w.precipitation > 0) {
     badge.textContent = 'Light Rain';
-    badge.className = 'px-2 py-0.5 rounded text-[10px] font-semibold bg-blue-950 text-blue-300 border border-blue-800/80';
+    badge.className = 'px-1.5 py-0.5 rounded text-[10px] font-medium bg-blue-950/60 text-blue-300 border border-blue-800/60';
   } else {
     badge.textContent = 'Clear / Dry';
-    badge.className = 'px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-950 text-emerald-300 border border-emerald-800/50';
+    badge.className = 'px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-950/60 text-emerald-300 border border-emerald-800/50';
   }
 
   // Target Forecast Time (converted to IST +05:30)
@@ -311,25 +308,59 @@ function renderDigitalTwin() {
   const currMae = (maeSum / values.length).toFixed(isBBSR ? 3 : 1);
   document.getElementById('hud-curr-error').textContent = currMae;
 
-  // Update Legend Labels & Counts
+  // Update Top-Center Live Prediction Insight Banner
+  const insightEl = document.getElementById('live-insight-text');
+  if (insightEl) {
+    const unit = isBBSR ? 'km/h' : 'probes/h';
+    const modelLabel = state.currentModel === 'delhist' ? 'DelhiST-Net' : state.currentModel.toUpperCase();
+    const bnWord = isBBSR
+      ? `${bottlenecks} bottleneck${bottlenecks === 1 ? '' : 's'}`
+      : `${bottlenecks} high-demand link${bottlenecks === 1 ? '' : 's'}`;
+    if (state.mapMode === 'error') {
+      insightEl.textContent = `+${h + 1}h Accuracy Check (${modelLabel}) · Network MAE ${currMae} ${unit} vs Observed Ground Truth`;
+    } else {
+      insightEl.textContent = `+${h + 1}h Forecast (${modelLabel}) · Avg ${avg} ${unit} · ${bnWord} · MAE ${currMae} ${unit} vs Actual`;
+    }
+  }
+
+  // Update Legend Labels, Counts & Live Regime Bar
+  let c1 = 0, c2 = 0, c3 = 0;
   if (isBBSR) {
     document.getElementById('legend-label-1').textContent = 'Free-Flow (>35 km/h)';
     document.getElementById('legend-label-2').textContent = 'Mild Delay (20-35 km/h)';
     document.getElementById('legend-label-3').textContent = 'Severe Congestion (<20 km/h)';
-    let c1 = 0, c2 = 0, c3 = 0;
     values.forEach(v => { if (v >= 35) c1++; else if (v >= 20) c2++; else c3++; });
-    document.getElementById('legend-count-1').textContent = c1;
-    document.getElementById('legend-count-2').textContent = c2;
-    document.getElementById('legend-count-3').textContent = c3;
   } else {
     document.getElementById('legend-label-1').textContent = 'Low Demand (<350/h)';
     document.getElementById('legend-label-2').textContent = 'Medium Demand (350-650/h)';
     document.getElementById('legend-label-3').textContent = 'High Demand (>650/h)';
-    let c1 = 0, c2 = 0, c3 = 0;
     values.forEach(v => { if (v < 350) c1++; else if (v <= 650) c2++; else c3++; });
-    document.getElementById('legend-count-1').textContent = c1;
-    document.getElementById('legend-count-2').textContent = c2;
-    document.getElementById('legend-count-3').textContent = c3;
+  }
+  document.getElementById('legend-count-1').textContent = c1;
+  document.getElementById('legend-count-2').textContent = c2;
+  document.getElementById('legend-count-3').textContent = c3;
+
+  const totalNodes = Math.max(1, c1 + c2 + c3);
+  document.getElementById('regime-bar-1').style.width = `${(c1 / totalNodes * 100).toFixed(1)}%`;
+  document.getElementById('regime-bar-2').style.width = `${(c2 / totalNodes * 100).toFixed(1)}%`;
+  document.getElementById('regime-bar-3').style.width = `${(c3 / totalNodes * 100).toFixed(1)}%`;
+
+  // Populate Priority Hotspots Quick-Jump List
+  const listEl = document.getElementById('bottleneck-quick-list');
+  if (listEl) {
+    const indexed = values.map((v, i) => ({ idx: i, val: v, node: cityData.nodes[i] }));
+    indexed.sort((a, b) => isBBSR ? a.val - b.val : b.val - a.val);
+    const top4 = indexed.slice(0, 4);
+    const unit = isBBSR ? 'km/h' : 'probes/h';
+    listEl.innerHTML = top4.map(item => {
+      const roadLabel = item.node.road_type || `FRC ${item.node.frc}`;
+      return `
+        <button onclick="focusNode(${item.idx})" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-dark-950/80 hover:bg-slate-800/80 border border-slate-800/70 hover:border-rose-500/40 transition text-left">
+          <span class="truncate text-slate-200 font-medium">#${item.idx} <span class="text-slate-400 font-normal">(${roadLabel})</span></span>
+          <span class="font-mono text-rose-400 font-semibold shrink-0 ml-2">${Number(item.val).toFixed(1)} ${unit}</span>
+        </button>
+      `;
+    }).join('');
   }
 
   // 2. Render Road Network Physical Polylines
@@ -388,32 +419,64 @@ function renderDigitalTwin() {
     }
 
     const val = values[idx];
-    const color = getNodeColor(val, isBBSR);
+    const actualVal = gt[idx];
+    const absErr = Math.abs(val - actualVal);
+    const isSevere = isBBSR ? (val < 20) : (val > 650);
+    const color = state.mapMode === 'error' ? getErrorColor(absErr, isBBSR) : getNodeColor(val, isBBSR);
+
+    if (state.mapMode === 'prediction' && isSevere) {
+      const halo = L.circleMarker([node.lat, node.lon], {
+        radius: 12,
+        fillColor: '#f43f5e',
+        color: '#f43f5e',
+        weight: 2,
+        opacity: 0.75,
+        fillOpacity: 0.16,
+        className: 'bottleneck-pulse',
+        interactive: false
+      }).addTo(state.map);
+      state.nodeMarkers.push(halo);
+    }
 
     const marker = L.circleMarker([node.lat, node.lon], {
-      radius: isBBSR ? (val < 20 ? 6.5 : 4.5) : (val > 650 ? 6.5 : 4.5),
+      radius: isSevere ? 6.5 : 4.5,
       fillColor: color,
       color: '#ffffff',
       weight: 0.8,
       opacity: 0.9,
-      fillOpacity: 0.85
+      fillOpacity: 0.88
     }).addTo(state.map);
 
-    // Hover tooltip
+    // Rich live comparison hover tooltip (Predicted vs Actual vs Error)
     const roadClass = node.road_type || `FRC ${node.frc}`;
     const unit = isBBSR ? 'km/h' : 'probes/h';
+    const diff = (val - actualVal).toFixed(1);
+    const diffSign = Number(diff) > 0 ? `+${diff}` : diff;
     marker.bindTooltip(`
       <div class="custom-node-tooltip">
         <div class="font-bold text-cyan-400">Node #${node.index} (${roadClass})</div>
-        <div class="text-xs text-white mt-0.5">Value: <strong>${val} ${unit}</strong></div>
-        <div class="text-[10px] text-gray-400">Length: ${node.length_m} m | Degree: ${node.degree}</div>
-        <div class="text-[10px] text-amber-300 mt-1">Click to Inspect Node</div>
+        <div class="text-xs text-white mt-1">Predicted: <strong>${Number(val).toFixed(1)} ${unit}</strong></div>
+        <div class="text-[11px] text-slate-300">Observed: <span class="font-mono">${Number(actualVal).toFixed(1)} ${unit}</span> <span class="text-cyan-300">(Δ ${diffSign})</span></div>
+        <div class="text-[10px] text-gray-400 mt-0.5">Length: ${node.length_m} m | Degree: ${node.degree}</div>
+        <div class="text-[10px] text-amber-300 mt-1">Click for 6h Forecast &amp; Signal Plan</div>
       </div>
     `, { sticky: true });
 
     marker.on('click', () => openNodeModal(node, idx));
     state.nodeMarkers.push(marker);
   });
+}
+
+function getErrorColor(err, isBBSR) {
+  if (isBBSR) {
+    if (err < 1.0) return '#10b981'; // Accurate (<1 km/h)
+    if (err < 2.5) return '#f59e0b'; // Moderate (1-2.5 km/h)
+    return '#f43f5e'; // High error (>2.5 km/h)
+  } else {
+    if (err < 50) return '#10b981';
+    if (err < 120) return '#f59e0b';
+    return '#f43f5e';
+  }
 }
 
 function getNodeColor(val, isBBSR) {
@@ -445,9 +508,9 @@ function setHorizon(h) {
   for (let i = 0; i < 6; i++) {
     const btn = document.getElementById(`h-btn-${i}`);
     if (i === h) {
-      btn.className = 'h-btn px-2.5 py-1 rounded text-xs font-semibold bg-cyan-600 text-white transition';
+      btn.className = 'h-btn px-2.5 py-1 rounded text-xs font-medium bg-blue-600 text-white transition';
     } else {
-      btn.className = 'h-btn px-2.5 py-1 rounded text-xs font-semibold text-gray-400 hover:text-white transition';
+      btn.className = 'h-btn px-2.5 py-1 rounded text-xs font-medium text-slate-400 hover:text-slate-100 transition';
     }
   }
   renderDigitalTwin();
@@ -463,11 +526,14 @@ function stepHorizon(delta) {
 function togglePlay() {
   state.isPlaying = !state.isPlaying;
   const icon = document.getElementById('play-icon');
+  const streamLbl = document.getElementById('live-stream-label');
   if (state.isPlaying) {
-    icon.setAttribute('data-lucide', 'pause');
+    if (icon) icon.setAttribute('data-lucide', 'pause');
+    if (streamLbl) streamLbl.textContent = 'LIVE FORECAST';
     startPlaybackLoop();
   } else {
-    icon.setAttribute('data-lucide', 'play');
+    if (icon) icon.setAttribute('data-lucide', 'play');
+    if (streamLbl) streamLbl.textContent = 'PAUSED';
     stopPlaybackLoop();
   }
   if (window.lucide) lucide.createIcons();
@@ -501,9 +567,9 @@ function setPlaySpeed(speed) {
   [1, 2, 4].forEach(s => {
     const el = document.getElementById(`speed-${s}x`);
     if (s === speed) {
-      el.className = 'px-2 py-0.5 rounded bg-cyan-600 text-white font-semibold';
+      el.className = 'px-2 py-0.5 rounded bg-blue-600 text-white font-medium';
     } else {
-      el.className = 'px-2 py-0.5 rounded hover:text-white';
+      el.className = 'px-2 py-0.5 rounded hover:text-slate-100';
     }
   });
   if (state.isPlaying) {
@@ -516,6 +582,22 @@ function setPlaySpeed(speed) {
 // ============================================================================
 function onModelChange(modelName) {
   state.currentModel = modelName;
+  renderDigitalTwin();
+}
+
+function setMapMode(mode) {
+  state.mapMode = mode;
+  const predBtn = document.getElementById('map-mode-prediction');
+  const errBtn = document.getElementById('map-mode-error');
+  if (predBtn && errBtn) {
+    if (mode === 'prediction') {
+      predBtn.className = 'py-1.5 px-2 rounded-md bg-cyan-600 text-white font-medium transition';
+      errBtn.className = 'py-1.5 px-2 rounded-md bg-dark-800 text-slate-300 hover:text-white transition';
+    } else {
+      errBtn.className = 'py-1.5 px-2 rounded-md bg-cyan-600 text-white font-medium transition';
+      predBtn.className = 'py-1.5 px-2 rounded-md bg-dark-800 text-slate-300 hover:text-white transition';
+    }
+  }
   renderDigitalTwin();
 }
 
@@ -536,9 +618,9 @@ function filterRoadType(type) {
   ['all', 'trunk', 'primary', 'secondary'].forEach(t => {
     const btn = document.getElementById(`road-filter-${t}`);
     if (t === type) {
-      btn.className = 'road-filter-btn py-1 rounded bg-cyan-700 text-white font-medium';
+      btn.className = 'road-filter-btn py-1 rounded bg-blue-600 text-white font-medium';
     } else {
-      btn.className = 'road-filter-btn py-1 rounded bg-gray-800 text-gray-400 hover:text-white';
+      btn.className = 'road-filter-btn py-1 rounded bg-dark-800 text-slate-400 hover:text-slate-100';
     }
   });
   renderDigitalTwin();
@@ -569,6 +651,34 @@ function openNodeModal(node, nodeIdx) {
   document.getElementById('modal-prob-free').textContent = `${(probs[0] * 100).toFixed(1)}%`;
   document.getElementById('modal-prob-mild').textContent = `${(probs[1] * 100).toFixed(1)}%`;
   document.getElementById('modal-prob-heavy').textContent = `${(probs[2] * 100).toFixed(1)}%`;
+
+  // Adaptive Signal Timing Recommendation
+  const sigBadge = document.getElementById('modal-signal-badge');
+  const sigPlan = document.getElementById('modal-signal-plan');
+  const sigGreen = document.getElementById('modal-signal-green');
+  if (sigBadge && sigPlan && sigGreen) {
+    const heavyPct = probs[2] * 100;
+    const mildPct = probs[1] * 100;
+    if (heavyPct >= 30) {
+      sigBadge.textContent = 'Priority Flush';
+      sigBadge.className = 'px-1.5 py-0.5 rounded text-[10px] font-medium bg-rose-950/70 text-rose-300 border border-rose-800/60';
+      sigPlan.textContent = `High bottleneck risk (${heavyPct.toFixed(1)}%). Extend green phase by +25s and meter upstream inflow.`;
+      sigGreen.textContent = '60s';
+      sigGreen.className = 'text-base font-bold font-mono text-rose-400';
+    } else if (mildPct >= 35 || heavyPct >= 12) {
+      sigBadge.textContent = 'Extended Green';
+      sigBadge.className = 'px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-950/70 text-amber-300 border border-amber-800/60';
+      sigPlan.textContent = `Moderate queue build-up. Add +15s corridor green extension to prevent spillback.`;
+      sigGreen.textContent = '50s';
+      sigGreen.className = 'text-base font-bold font-mono text-amber-400';
+    } else {
+      sigBadge.textContent = 'Normal Cycle';
+      sigBadge.className = 'px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-950/70 text-emerald-300 border border-emerald-800/50';
+      sigPlan.textContent = `Maintain standard 35s green split; free-flow capacity is stable.`;
+      sigGreen.textContent = '35s';
+      sigGreen.className = 'text-base font-bold font-mono text-emerald-400';
+    }
+  }
 
   renderNodeChart(nodeIdx, isBBSR, scenario);
   document.getElementById('node-modal').classList.remove('hidden');
@@ -730,12 +840,12 @@ function renderBenchmarkView() {
   tableData.forEach((row, idx) => {
     const tr = document.createElement('tr');
     const isOurModel = (row['Model'] || '').includes('DelhiST-Net');
-    tr.className = isOurModel ? 'bg-cyan-950/30 border-l-2 border-cyan-400' : 'hover:bg-gray-800/40';
+    tr.className = isOurModel ? 'bg-blue-950/25 border-l-2 border-blue-500' : 'hover:bg-dark-800/60';
 
     tr.innerHTML = `
-      <td class="p-3 font-mono font-bold ${idx < 3 ? 'text-amber-400' : 'text-gray-500'}">#${idx + 1}</td>
-      <td class="p-3 font-bold ${isOurModel ? 'text-cyan-300' : 'text-gray-200'}">
-        ${row['Model']} ${isOurModel ? '★' : ''}
+      <td class="p-3 font-mono ${idx < 3 ? 'text-slate-200 font-semibold' : 'text-slate-500'}">#${idx + 1}</td>
+      <td class="p-3 font-medium ${isOurModel ? 'text-blue-300' : 'text-slate-200'}">
+        ${row['Model']}
       </td>
       <td class="p-3 font-mono font-semibold text-white">${row['MAE']}</td>
       <td class="p-3 font-mono text-gray-400">${row['RMSE']}</td>
@@ -933,15 +1043,15 @@ function renderPaperAnalytics() {
     ablData.forEach(row => {
       const tr = document.createElement('tr');
       const isFull = (row['Model'] || '').includes('(full)');
-      tr.className = isFull ? 'bg-cyan-950/30 border-l-2 border-cyan-400' : 'hover:bg-gray-800/40';
+      tr.className = isFull ? 'bg-blue-950/25 border-l-2 border-blue-500' : 'hover:bg-dark-800/60';
       tr.innerHTML = `
-        <td class="p-3 font-bold ${isFull ? 'text-cyan-300' : 'text-gray-200'}">${row['Model']} ${isFull ? '★' : ''}</td>
-        <td class="p-3 font-mono text-white">${row['MAE']}</td>
-        <td class="p-3 font-mono text-gray-400">${row['RMSE']}</td>
-        <td class="p-3 font-mono text-gray-400">${row['R²'] ?? '–'}</td>
-        <td class="p-3 font-mono font-bold text-indigo-400">${row['Macro F1'] ?? '–'}</td>
+        <td class="p-3 font-medium ${isFull ? 'text-blue-300' : 'text-slate-200'}">${row['Model']}</td>
+        <td class="p-3 font-mono text-slate-100">${row['MAE']}</td>
+        <td class="p-3 font-mono text-slate-400">${row['RMSE']}</td>
+        <td class="p-3 font-mono text-slate-400">${row['R²'] ?? '–'}</td>
+        <td class="p-3 font-mono font-medium text-blue-400">${row['Macro F1'] ?? '–'}</td>
         <td class="p-3 font-mono text-emerald-400">${row['Bal. acc.'] ?? '–'}</td>
-        <td class="p-3 font-mono text-gray-500">${row['Params'] ?? '–'}</td>
+        <td class="p-3 font-mono text-slate-500">${row['Params'] ?? '–'}</td>
       `;
       tbody.appendChild(tr);
     });
@@ -1013,7 +1123,7 @@ function setupFiguresGallery() {
   grid.innerHTML = '';
   figures.forEach(fig => {
     const card = document.createElement('div');
-    card.className = 'bg-gray-900 rounded-xl overflow-hidden border border-gray-800 hover:border-cyan-500/50 cursor-pointer transition p-2 space-y-1.5 group';
+    card.className = 'bg-dark-950 rounded-md overflow-hidden border border-slate-800/80 hover:border-blue-500/60 cursor-pointer transition p-2 space-y-1.5 group';
     card.onclick = () => openLightbox(`assets/figures/${fig.name}`, fig.title);
 
     card.innerHTML = `
@@ -1059,14 +1169,14 @@ function goToSlide(n) {
     if (i === n) {
       slide.classList.remove('hidden');
       slide.classList.add('slide-active');
-      if (dot) dot.className = 'slide-dot w-7 h-7 rounded-lg text-xs font-bold bg-amber-500 text-dark-950 transition';
+      if (dot) dot.className = 'slide-dot w-7 h-7 rounded text-xs font-medium bg-blue-600 text-white transition';
     } else {
       slide.classList.add('hidden');
       slide.classList.remove('slide-active');
-      if (dot) dot.className = 'slide-dot w-7 h-7 rounded-lg text-xs font-bold bg-gray-800 text-gray-400 hover:text-white transition';
+      if (dot) dot.className = 'slide-dot w-7 h-7 rounded text-xs font-medium bg-dark-800 text-slate-400 hover:text-white transition';
     }
   }
-  document.getElementById('slide-indicator').textContent = `Slide ${n} of ${state.totalSlides}`;
+  document.getElementById('slide-indicator').textContent = `${n} / ${state.totalSlides}`;
 }
 
 // Help Modal
@@ -1075,4 +1185,33 @@ function openHelpModal() {
 }
 function closeHelpModal() {
   document.getElementById('help-modal').classList.add('hidden');
+}
+
+// Theme Toggle (Obsidian Dark vs Daylight Atlas)
+function toggleTheme() {
+  document.body.classList.toggle('theme-light');
+}
+
+// Quick-jump to a bottleneck node on the map and open its inspector
+function focusNode(nodeIdx) {
+  const cityData = state.data[state.currentCity];
+  const node = cityData && cityData.nodes[nodeIdx];
+  if (!node) return;
+  if (state.map) {
+    state.map.flyTo([node.lat, node.lon], 15, { duration: 0.7 });
+  }
+  openNodeModal(node, nodeIdx);
+}
+
+// One-click Monsoon Lab presets
+function applyWeatherPreset(rain, temp, shock) {
+  const rEl = document.getElementById('sim-slider-rain');
+  const tEl = document.getElementById('sim-slider-temp');
+  const sEl = document.getElementById('sim-slider-shock');
+  if (rEl && tEl && sEl) {
+    rEl.value = rain;
+    tEl.value = temp;
+    sEl.value = shock;
+    onSimUpdate();
+  }
 }

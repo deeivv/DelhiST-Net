@@ -3,13 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>DelhiST-Net: Spatio-Temporal Graph AI for Urban Traffic</title>
-  
-  <!-- Fallback local and CDN styles -->
+  <title>DelhiST-Net — Spatio-Temporal Traffic Forecasting</title>
+
   <link rel="stylesheet" href="assets/vendor/leaflet.css">
   <link rel="stylesheet" href="style.css">
-  
-  <!-- Tailwind CSS (Local bundle with fallback) -->
+
   <script src="assets/vendor/tailwind.js"></script>
   <script>
     tailwind.config = {
@@ -17,17 +15,10 @@
       theme: {
         extend: {
           colors: {
-            brand: {
-              50: '#ecfeff',
-              400: '#22d3ee',
-              500: '#06b6d4',
-              600: '#0891b2',
-              900: '#164e63',
-            },
             dark: {
-              800: '#111827',
-              900: '#0a0e17',
-              950: '#030712'
+              800: '#181c24',
+              900: '#13161c',
+              950: '#0c0e12'
             }
           }
         }
@@ -35,373 +26,404 @@
     }
   </script>
 
-  <!-- Lucide Icons -->
   <script src="assets/vendor/lucide.js"></script>
-  <!-- Leaflet Map -->
   <script src="assets/vendor/leaflet.js"></script>
-  <!-- Chart.js -->
   <script src="assets/vendor/chart.umd.min.js"></script>
 </head>
-<body class="bg-dark-900 text-gray-100 flex flex-col h-screen overflow-hidden select-none">
+<body class="bg-dark-950 text-slate-100 flex flex-col h-screen overflow-hidden select-none">
 
-  <!-- Top App Navigation Bar -->
-  <header class="h-16 border-b border-gray-800 bg-dark-950/90 backdrop-blur px-5 flex items-center justify-between z-20 shrink-0">
-    <!-- Brand / Title -->
+  <!-- Top Navigation Bar -->
+  <header class="h-14 border-b border-cyan-500/15 bg-slate-950/90 backdrop-blur-md px-4 flex items-center justify-between z-20 shrink-0 shadow-lg shadow-black/30">
+    <!-- Brand -->
     <div class="flex items-center space-x-3">
-      <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-cyan-500/20 border border-cyan-400/30">
-        <i data-lucide="network" class="w-6 h-6 text-white"></i>
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500/25 to-indigo-500/25 border border-cyan-400/35 flex items-center justify-center text-cyan-300 shadow-inner">
+        <i data-lucide="network" class="w-4 h-4"></i>
       </div>
-      <div>
+      <div class="leading-tight">
         <div class="flex items-center space-x-2">
-          <span class="font-extrabold text-lg tracking-tight text-white">DelhiST<span class="text-cyan-400">-Net</span></span>
-          <span class="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-cyan-950 text-cyan-300 border border-cyan-800/80">Research Live Demo</span>
-          <span class="flex h-2 w-2 relative">
-            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-            <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+          <span class="font-bold text-sm tracking-tight bg-gradient-to-r from-white via-cyan-100 to-indigo-200 bg-clip-text text-transparent">DelhiST-Net</span>
+          <span class="inline-flex items-center space-x-1 text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 live-beacon"></span>
+            <span>Live</span>
           </span>
         </div>
-        <p class="text-xs text-gray-400">Context-Aware Dynamic Spatio-Temporal Graph Neural Network</p>
+        <p class="text-[11px] text-slate-400">Smart Traffic &amp; Signal Control Twin</p>
       </div>
     </div>
 
     <!-- Navigation Tabs -->
-    <div class="flex items-center bg-gray-900/80 p-1 rounded-xl border border-gray-800">
-      <button onclick="switchTab('digital-twin')" id="tab-btn-digital-twin" class="nav-tab px-4 py-1.5 rounded-lg text-xs font-semibold flex items-center space-x-2 transition bg-cyan-600 text-white shadow">
-        <i data-lucide="map" class="w-4 h-4"></i>
-        <span>Live Digital Twin</span>
+    <nav class="flex items-center bg-dark-950 p-1 rounded-lg border border-slate-800/80 space-x-1">
+      <button onclick="switchTab('digital-twin')" id="tab-btn-digital-twin" class="nav-tab px-3 py-1.5 rounded-md text-xs font-medium flex items-center space-x-1.5 transition bg-blue-600 text-white">
+        <i data-lucide="map" class="w-3.5 h-3.5"></i>
+        <span>Digital Twin</span>
       </button>
-      <button onclick="switchTab('benchmark')" id="tab-btn-benchmark" class="nav-tab px-4 py-1.5 rounded-lg text-xs font-semibold flex items-center space-x-2 transition text-gray-400 hover:text-white">
-        <i data-lucide="scale" class="w-4 h-4"></i>
-        <span>Model Benchmarks</span>
+      <button onclick="switchTab('benchmark')" id="tab-btn-benchmark" class="nav-tab px-3 py-1.5 rounded-md text-xs font-medium flex items-center space-x-1.5 transition text-slate-400 hover:text-slate-100">
+        <i data-lucide="scale" class="w-3.5 h-3.5"></i>
+        <span>Benchmarks</span>
       </button>
-      <button onclick="switchTab('monsoon-lab')" id="tab-btn-monsoon-lab" class="nav-tab px-4 py-1.5 rounded-lg text-xs font-semibold flex items-center space-x-2 transition text-gray-400 hover:text-white">
-        <i data-lucide="cloud-rain" class="w-4 h-4"></i>
-        <span>Monsoon & Context Lab</span>
+      <button onclick="switchTab('monsoon-lab')" id="tab-btn-monsoon-lab" class="nav-tab px-3 py-1.5 rounded-md text-xs font-medium flex items-center space-x-1.5 transition text-slate-400 hover:text-slate-100">
+        <i data-lucide="cloud-rain" class="w-3.5 h-3.5"></i>
+        <span>Monsoon Lab</span>
       </button>
-      <button onclick="switchTab('paper-analytics')" id="tab-btn-paper-analytics" class="nav-tab px-4 py-1.5 rounded-lg text-xs font-semibold flex items-center space-x-2 transition text-gray-400 hover:text-white">
-        <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
-        <span>Ablation & Paper Data</span>
+      <button onclick="switchTab('paper-analytics')" id="tab-btn-paper-analytics" class="nav-tab px-3 py-1.5 rounded-md text-xs font-medium flex items-center space-x-1.5 transition text-slate-400 hover:text-slate-100">
+        <i data-lucide="bar-chart-3" class="w-3.5 h-3.5"></i>
+        <span>Ablation &amp; Paper</span>
       </button>
-      <button onclick="switchTab('teacher-viva')" id="tab-btn-teacher-viva" class="nav-tab px-4 py-1.5 rounded-lg text-xs font-semibold flex items-center space-x-2 transition text-amber-400 hover:text-amber-300 border border-amber-500/20 bg-amber-500/10">
-        <i data-lucide="graduation-cap" class="w-4 h-4 text-amber-400"></i>
-        <span>Teacher / Viva Mode</span>
+      <button onclick="switchTab('teacher-viva')" id="tab-btn-teacher-viva" class="nav-tab px-3 py-1.5 rounded-md text-xs font-medium flex items-center space-x-1.5 transition text-slate-400 hover:text-slate-100">
+        <i data-lucide="presentation" class="w-3.5 h-3.5"></i>
+        <span>Presentation</span>
       </button>
-    </div>
+    </nav>
 
-    <!-- City / Dataset Selector -->
-    <div class="flex items-center space-x-3">
-      <div class="flex items-center bg-gray-900 rounded-lg p-1 border border-gray-800">
-        <button id="city-btn-bbsr" onclick="switchCity('bbsr')" class="city-btn px-3 py-1 rounded text-xs font-medium bg-cyan-600 text-white shadow transition flex items-center space-x-1.5">
-          <span>🏙️ Bhubaneswar</span>
-          <span class="text-[10px] bg-black/30 px-1.5 py-0.2 rounded text-cyan-200">700 nodes</span>
+    <!-- City Selector & Guide -->
+    <div class="flex items-center space-x-2">
+      <div class="flex items-center bg-dark-950 rounded-lg p-0.5 border border-slate-800/80">
+        <button id="city-btn-bbsr" onclick="switchCity('bbsr')" class="city-btn px-2.5 py-1 rounded-md text-xs font-medium bg-blue-600 text-white transition flex items-center space-x-1.5">
+          <span>Bhubaneswar</span>
+          <span class="text-[10px] font-mono opacity-80">700</span>
         </button>
-        <button id="city-btn-delhi" onclick="switchCity('delhi')" class="city-btn px-3 py-1 rounded text-xs font-medium text-gray-400 hover:text-white transition flex items-center space-x-1.5">
-          <span>🏛️ New Delhi</span>
-          <span class="text-[10px] bg-black/30 px-1.5 py-0.2 rounded text-gray-300">500 nodes</span>
+        <button id="city-btn-delhi" onclick="switchCity('delhi')" class="city-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-400 hover:text-slate-100 transition flex items-center space-x-1.5">
+          <span>New Delhi</span>
+          <span class="text-[10px] font-mono opacity-70">500</span>
         </button>
       </div>
 
-      <button onclick="openHelpModal()" class="p-2 rounded-lg bg-gray-900 border border-gray-800 text-gray-400 hover:text-cyan-400 transition" title="Project Information & Guidance">
-        <i data-lucide="help-circle" class="w-5 h-5"></i>
+      <button onclick="toggleTheme()" id="theme-toggle-btn" class="p-1.5 rounded-lg bg-dark-950 border border-slate-800/80 text-cyan-300 hover:text-white hover:border-cyan-500/40 transition" title="Toggle Obsidian / Daylight Map Theme">
+        <i data-lucide="sun-moon" class="w-4 h-4"></i>
+      </button>
+
+      <button onclick="openHelpModal()" class="p-1.5 rounded-lg bg-dark-950 border border-slate-800/80 text-slate-400 hover:text-slate-100 transition" title="Dashboard Guide">
+        <i data-lucide="help-circle" class="w-4 h-4"></i>
       </button>
     </div>
   </header>
 
-  <!-- Main Viewport Area -->
+  <!-- Main Viewport -->
   <main class="flex-1 relative overflow-hidden">
 
     <!-- ================================================================= -->
-    <!-- TAB 1: LIVE DIGITAL TWIN (MAP & SIMULATION) -->
+    <!-- TAB 1: DIGITAL TWIN -->
     <!-- ================================================================= -->
     <section id="view-digital-twin" class="absolute inset-0 flex flex-col">
       <div class="flex-1 relative">
-        <!-- Leaflet Map Container -->
         <div id="map" class="w-full h-full"></div>
 
-        <!-- Floating HUD: Top Left Stats & Context -->
-        <div class="absolute top-4 left-4 z-[1000] flex flex-col space-y-2 pointer-events-none">
-          <div class="glass-panel rounded-xl p-3 shadow-2xl border border-gray-800 pointer-events-auto min-w-[280px]">
-            <div class="flex items-center justify-between pb-2 mb-2 border-b border-gray-800">
-              <div class="flex items-center space-x-2">
-                <i data-lucide="radio" class="w-4 h-4 text-cyan-400 animate-pulse"></i>
-                <span class="text-xs font-bold uppercase tracking-wider text-gray-200" id="hud-city-label">Bhubaneswar Speed Network</span>
-              </div>
-              <span id="hud-metric-unit" class="text-[10px] px-2 py-0.5 rounded bg-gray-800 text-cyan-300 font-mono">km/h</span>
-            </div>
-
-            <div class="grid grid-cols-3 gap-2 text-center">
-              <div class="bg-dark-950/60 p-2 rounded-lg border border-gray-800/80">
-                <span id="hud-avg-label" class="text-[10px] text-gray-400 block">Avg Speed</span>
-                <span id="hud-avg-speed" class="text-sm font-bold text-emerald-400 font-mono">32.4</span>
-              </div>
-              <div class="bg-dark-950/60 p-2 rounded-lg border border-gray-800/80">
-                <span id="hud-bottleneck-label" class="text-[10px] text-gray-400 block">Bottlenecks</span>
-                <span id="hud-bottlenecks" class="text-sm font-bold text-rose-400 font-mono">42</span>
-              </div>
-              <div class="bg-dark-950/60 p-2 rounded-lg border border-gray-800/80">
-                <span class="text-[10px] text-gray-400 block">Current MAE</span>
-                <span id="hud-curr-error" class="text-sm font-bold text-cyan-400 font-mono">0.89</span>
-              </div>
-            </div>
-
-            <!-- Weather Banner for Current Step -->
-            <div id="hud-weather-banner" class="mt-2 pt-2 border-t border-gray-800/80 flex items-center justify-between text-xs">
-              <div class="flex items-center space-x-1.5 text-gray-300">
-                <i data-lucide="cloud" class="w-4 h-4 text-cyan-300"></i>
-                <span id="hud-weather-temp">24.5°C</span>
-              </div>
-              <div class="flex items-center space-x-1.5 text-gray-300">
-                <i data-lucide="droplets" class="w-4 h-4 text-blue-400"></i>
-                <span id="hud-weather-rain">0.0 mm/h</span>
-              </div>
-              <span id="hud-weather-badge" class="px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-950 text-emerald-300 border border-emerald-800/50">Clear</span>
-            </div>
-          </div>
-
-          <!-- Map Legend -->
-          <div class="glass-panel rounded-xl p-3 shadow-2xl border border-gray-800 pointer-events-auto min-w-[240px]">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-gray-400 block mb-1.5">Congestion Regimes</span>
-            <div class="space-y-1.5 text-xs">
-              <div class="flex items-center justify-between">
-                <div class="flex items-center space-x-2">
-                  <span class="w-3 h-3 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/50"></span>
-                  <span id="legend-label-1">Free-Flow (>35 km/h)</span>
-                </div>
-                <span id="legend-count-1" class="text-gray-400 text-[11px] font-mono">512</span>
-              </div>
-              <div class="flex items-center justify-between">
-                <div class="flex items-center space-x-2">
-                  <span class="w-3 h-3 rounded-full bg-amber-500 shadow-sm shadow-amber-500/50"></span>
-                  <span id="legend-label-2">Mild Delay (20-35 km/h)</span>
-                </div>
-                <span id="legend-count-2" class="text-gray-400 text-[11px] font-mono">146</span>
-              </div>
-              <div class="flex items-center justify-between">
-                <div class="flex items-center space-x-2">
-                  <span class="w-3 h-3 rounded-full bg-rose-500 shadow-sm shadow-rose-500/50"></span>
-                  <span id="legend-label-3">Severe Congestion (<20 km/h)</span>
-                </div>
-                <span id="legend-count-3" class="text-gray-400 text-[11px] font-mono">42</span>
-              </div>
-            </div>
+        <!-- Top-Center Live Prediction Story Banner (Teacher-Friendly) -->
+        <div class="absolute top-3 left-1/2 -translate-x-1/2 z-[1000] pointer-events-none hidden lg:block">
+          <div class="glass-panel rounded-full px-4 py-1.5 pointer-events-auto flex items-center space-x-2.5 text-xs shadow-xl">
+            <span class="inline-flex items-center space-x-1.5 font-mono text-[10px] uppercase tracking-wider text-emerald-300 font-semibold shrink-0">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 live-beacon"></span>
+              <span id="live-stream-label">LIVE FORECAST</span>
+            </span>
+            <span class="text-slate-600">|</span>
+            <span id="live-insight-text" class="text-slate-200 font-medium whitespace-nowrap">+1h Forecast · Avg 33.8 km/h · 1 Bottleneck · MAE 0.95 km/h vs Actual</span>
           </div>
         </div>
 
-        <!-- Floating Controls: Top Right Model & Layers Selector -->
-        <div class="absolute top-4 right-4 z-[1000] flex flex-col space-y-2 pointer-events-none max-w-sm">
-          <div class="glass-panel rounded-xl p-3 shadow-2xl border border-gray-800 pointer-events-auto">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-cyan-400 block mb-2">Inference Model</span>
-            <select id="model-select" onchange="onModelChange(this.value)" class="w-full bg-dark-950 text-white text-xs border border-gray-700 rounded-lg p-2 focus:ring-1 focus:ring-cyan-500 font-medium">
-              <option value="delhist">DelhiST-Net (Full - Dynamic Graph + Context) ★</option>
-              <option value="ground_truth">Ground Truth (Observed Telemetry)</option>
-              <option value="delhist_static">DelhiST-Net (Static Graph Prior)</option>
-              <option value="delhist_dynamic">DelhiST-Net (Traffic Dynamic Only)</option>
-              <option value="stgcn">STGCN (Spatio-Temporal Graph Conv)</option>
-              <option value="agcrn">AGCRN (Adaptive Graph Conv Recurrent)</option>
-              <option value="astgcn">ASTGCN (Attention Spatio-Temporal GCN)</option>
-              <option value="lstm">LSTM Baseline (Recurrent)</option>
-              <option value="historical_average">Historical Average (Statistical Prior)</option>
-            </select>
+        <!-- Top-Left Telemetry Panel -->
+        <div class="absolute top-3 left-3 z-[1000] flex flex-col space-y-2 pointer-events-none">
+          <div class="glass-panel rounded-lg p-3 pointer-events-auto w-72">
+            <div class="flex items-center justify-between pb-2 mb-2.5 border-b border-slate-800/80">
+              <div class="flex items-center space-x-2">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                <span class="text-xs font-semibold text-slate-200" id="hud-city-label">Bhubaneswar Speed Network</span>
+              </div>
+              <span id="hud-metric-unit" class="text-[10px] px-1.5 py-0.5 rounded bg-dark-800 text-slate-300 font-mono border border-slate-700/60">km/h</span>
+            </div>
 
-            <!-- Map Layer Toggles -->
-            <div class="mt-3 pt-2 border-t border-gray-800 space-y-2 text-xs">
+            <div class="grid grid-cols-3 gap-2">
+              <div class="bg-dark-950/80 px-2.5 py-2 rounded-md border border-slate-800/70">
+                <span id="hud-avg-label" class="text-[10px] text-slate-400 block">Avg Speed</span>
+                <span id="hud-avg-speed" class="text-sm font-semibold text-emerald-400 font-mono tabular-nums">32.4</span>
+              </div>
+              <div class="bg-dark-950/80 px-2.5 py-2 rounded-md border border-slate-800/70">
+                <span id="hud-bottleneck-label" class="text-[10px] text-slate-400 block">Bottlenecks</span>
+                <span id="hud-bottlenecks" class="text-sm font-semibold text-rose-400 font-mono tabular-nums">42</span>
+              </div>
+              <div class="bg-dark-950/80 px-2.5 py-2 rounded-md border border-slate-800/70">
+                <span class="text-[10px] text-slate-400 block">Step MAE</span>
+                <span id="hud-curr-error" class="text-sm font-semibold text-blue-400 font-mono tabular-nums">0.89</span>
+              </div>
+            </div>
+
+            <!-- Weather Strip -->
+            <div id="hud-weather-banner" class="mt-2.5 pt-2 border-t border-slate-800/80 flex items-center justify-between text-[11px]">
+              <div class="flex items-center space-x-1.5 text-slate-300 font-mono tabular-nums">
+                <i data-lucide="thermometer" class="w-3.5 h-3.5 text-slate-400"></i>
+                <span id="hud-weather-temp">24.5°C</span>
+              </div>
+              <div class="flex items-center space-x-1.5 text-slate-300 font-mono tabular-nums">
+                <i data-lucide="droplets" class="w-3.5 h-3.5 text-blue-400"></i>
+                <span id="hud-weather-rain">0.0 mm/h</span>
+              </div>
+              <span id="hud-weather-badge" class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-950/60 text-emerald-300 border border-emerald-800/50">Clear</span>
+            </div>
+          </div>
+
+          <!-- Legend & Live Regime Bar -->
+          <div class="glass-panel rounded-xl p-3 pointer-events-auto w-72">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Regime Distribution</span>
+              <span class="text-[10px] font-mono text-cyan-400">Live Split</span>
+            </div>
+            <!-- Stacked Health Bar -->
+            <div class="w-full h-2 rounded-full bg-slate-800/90 overflow-hidden flex mb-2.5">
+              <div id="regime-bar-1" class="bg-emerald-500 h-full transition-all duration-300" style="width: 70%"></div>
+              <div id="regime-bar-2" class="bg-amber-500 h-full transition-all duration-300" style="width: 25%"></div>
+              <div id="regime-bar-3" class="bg-rose-500 h-full transition-all duration-300" style="width: 5%"></div>
+            </div>
+            <div class="space-y-1.5 text-xs">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                  <span id="legend-label-1" class="text-slate-300">Free-Flow (&gt;35 km/h)</span>
+                </div>
+                <span id="legend-count-1" class="text-slate-400 text-[11px] font-mono tabular-nums">512</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                  <span id="legend-label-2" class="text-slate-300">Mild Delay (20-35 km/h)</span>
+                </div>
+                <span id="legend-count-2" class="text-slate-400 text-[11px] font-mono tabular-nums">146</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                  <span id="legend-label-3" class="text-slate-300">Severe (&lt;20 km/h)</span>
+                </div>
+                <span id="legend-count-3" class="text-slate-400 text-[11px] font-mono tabular-nums">42</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Top Bottlenecks Quick-Jump -->
+          <div class="glass-panel rounded-xl p-3 pointer-events-auto w-72">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[10px] font-semibold uppercase tracking-wider text-rose-300 flex items-center space-x-1">
+                <i data-lucide="alert-triangle" class="w-3 h-3"></i>
+                <span>Priority Hotspots</span>
+              </span>
+              <span class="text-[10px] text-slate-400">Click to locate</span>
+            </div>
+            <div id="bottleneck-quick-list" class="space-y-1.5 text-xs"></div>
+          </div>
+        </div>
+
+        <!-- Top-Right Controls -->
+        <div class="absolute top-3 right-3 z-[1000] pointer-events-none w-72">
+          <div class="glass-panel rounded-lg p-3 pointer-events-auto space-y-3">
+            <div>
+              <label for="model-select" class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block mb-1.5">Inference Model</label>
+              <select id="model-select" onchange="onModelChange(this.value)" class="w-full bg-dark-950 text-slate-100 text-xs border border-slate-700/80 rounded-md px-2.5 py-1.5 focus:outline-none focus:border-blue-500 font-medium">
+                <option value="delhist">DelhiST-Net (Full · Dynamic + Context)</option>
+                <option value="ground_truth">Ground Truth (Observed)</option>
+                <option value="delhist_static">DelhiST-Net (Static Graph Prior)</option>
+                <option value="delhist_dynamic">DelhiST-Net (Traffic Dynamic Only)</option>
+                <option value="stgcn">STGCN* (Spatio-Temporal Graph Conv)</option>
+                <option value="agcrn">AGCRN* (Adaptive Graph Recurrent)</option>
+                <option value="astgcn">ASTGCN* (Attention ST-GCN)</option>
+                <option value="lstm">LSTM (Recurrent Baseline)</option>
+                <option value="historical_average">Historical Average (Seasonal Prior)</option>
+              </select>
+            </div>
+
+            <!-- Map Visualization Mode -->
+            <div>
+              <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block mb-1.5">Map Color Mode</span>
+              <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+                <button onclick="setMapMode('prediction')" id="map-mode-prediction" class="py-1.5 px-2 rounded-md bg-cyan-600 text-white font-medium transition">Live Prediction</button>
+                <button onclick="setMapMode('error')" id="map-mode-error" class="py-1.5 px-2 rounded-md bg-dark-800 text-slate-300 hover:text-white transition">Error vs Actual</button>
+              </div>
+            </div>
+
+            <!-- Layer Toggles -->
+            <div class="pt-2.5 border-t border-slate-800/80 space-y-2 text-xs">
               <label class="flex items-center justify-between cursor-pointer">
-                <span class="text-gray-300 flex items-center space-x-1.5">
-                  <i data-lucide="git-commit" class="w-3.5 h-3.5 text-gray-400"></i>
+                <span class="text-slate-300 flex items-center space-x-1.5">
+                  <i data-lucide="git-commit" class="w-3.5 h-3.5 text-slate-400"></i>
                   <span>Physical Road Graph</span>
                 </span>
-                <input type="checkbox" id="layer-road-graph" checked onchange="toggleLayer('road_graph', this.checked)" class="rounded bg-gray-900 border-gray-700 text-cyan-600 focus:ring-0">
+                <input type="checkbox" id="layer-road-graph" checked onchange="toggleLayer('road_graph', this.checked)" class="rounded bg-dark-950 border-slate-700 text-blue-600 focus:ring-0">
               </label>
 
               <label class="flex items-center justify-between cursor-pointer">
-                <span class="text-cyan-300 flex items-center space-x-1.5 font-medium">
-                  <i data-lucide="zap" class="w-3.5 h-3.5 text-cyan-400 animate-pulse"></i>
-                  <span>DelhiST Dynamic Attention Edges</span>
+                <span class="text-slate-200 flex items-center space-x-1.5 font-medium">
+                  <i data-lucide="git-branch" class="w-3.5 h-3.5 text-blue-400"></i>
+                  <span>Dynamic Attention Edges</span>
                 </span>
-                <input type="checkbox" id="layer-dynamic-graph" checked onchange="toggleLayer('dynamic_graph', this.checked)" class="rounded bg-gray-900 border-gray-700 text-cyan-600 focus:ring-0">
+                <input type="checkbox" id="layer-dynamic-graph" checked onchange="toggleLayer('dynamic_graph', this.checked)" class="rounded bg-dark-950 border-slate-700 text-blue-600 focus:ring-0">
               </label>
 
               <label class="flex items-center justify-between cursor-pointer">
-                <span class="text-gray-300 flex items-center space-x-1.5">
-                  <i data-lucide="eye" class="w-3.5 h-3.5 text-gray-400"></i>
-                  <span>Show Segment Labels on Hover</span>
+                <span class="text-slate-300 flex items-center space-x-1.5">
+                  <i data-lucide="tag" class="w-3.5 h-3.5 text-slate-400"></i>
+                  <span>Hover Segment Labels</span>
                 </span>
-                <input type="checkbox" id="layer-tooltips" checked onchange="toggleTooltips(this.checked)" class="rounded bg-gray-900 border-gray-700 text-cyan-600 focus:ring-0">
+                <input type="checkbox" id="layer-tooltips" checked onchange="toggleTooltips(this.checked)" class="rounded bg-dark-950 border-slate-700 text-blue-600 focus:ring-0">
               </label>
             </div>
 
-            <!-- Road Type Filter -->
-            <div class="mt-3 pt-2 border-t border-gray-800">
-              <span class="text-[10px] text-gray-400 block mb-1">Filter by Road Class:</span>
+            <!-- Road Class Filter -->
+            <div class="pt-2.5 border-t border-slate-800/80">
+              <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block mb-1.5">Road Class Filter</span>
               <div class="grid grid-cols-4 gap-1 text-[11px] text-center">
-                <button onclick="filterRoadType('all')" id="road-filter-all" class="road-filter-btn py-1 rounded bg-cyan-700 text-white font-medium">All</button>
-                <button onclick="filterRoadType('trunk')" id="road-filter-trunk" class="road-filter-btn py-1 rounded bg-gray-800 text-gray-400 hover:text-white">Trunk</button>
-                <button onclick="filterRoadType('primary')" id="road-filter-primary" class="road-filter-btn py-1 rounded bg-gray-800 text-gray-400 hover:text-white">Primary</button>
-                <button onclick="filterRoadType('secondary')" id="road-filter-secondary" class="road-filter-btn py-1 rounded bg-gray-800 text-gray-400 hover:text-white">Secondary</button>
+                <button onclick="filterRoadType('all')" id="road-filter-all" class="road-filter-btn py-1 rounded bg-blue-600 text-white font-medium">All</button>
+                <button onclick="filterRoadType('trunk')" id="road-filter-trunk" class="road-filter-btn py-1 rounded bg-dark-800 text-slate-400 hover:text-slate-100">Trunk</button>
+                <button onclick="filterRoadType('primary')" id="road-filter-primary" class="road-filter-btn py-1 rounded bg-dark-800 text-slate-400 hover:text-slate-100">Primary</button>
+                <button onclick="filterRoadType('secondary')" id="road-filter-secondary" class="road-filter-btn py-1 rounded bg-dark-800 text-slate-400 hover:text-slate-100">Secondary</button>
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Bottom Floating Playback & Horizon Timeline Bar -->
-      <div class="h-24 bg-dark-950/95 border-t border-gray-800 px-6 flex items-center justify-between z-20 shrink-0">
-        
+      <!-- Bottom Playback & Horizon Bar -->
+      <div class="h-20 bg-dark-900 border-t border-slate-800/80 px-5 flex items-center justify-between z-20 shrink-0">
         <!-- Scenario Selector -->
-        <div class="w-72">
-          <label class="text-[10px] font-bold uppercase tracking-wider text-gray-400 block mb-1">Test Scenario</label>
-          <select id="scenario-select" onchange="onScenarioSelect(this.value)" class="w-full bg-dark-900 text-xs border border-gray-700 rounded-lg p-2 text-gray-200 focus:ring-1 focus:ring-cyan-500 font-medium">
-            <!-- Populated dynamically -->
+        <div class="w-64">
+          <label for="scenario-select" class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block mb-1">Test Window</label>
+          <select id="scenario-select" onchange="onScenarioSelect(this.value)" class="w-full bg-dark-950 text-xs border border-slate-700/80 rounded-md px-2.5 py-1.5 text-slate-200 focus:outline-none focus:border-blue-500 font-medium">
           </select>
         </div>
 
-        <!-- Playback Controls -->
-        <div class="flex flex-col items-center space-y-1.5 flex-1 max-w-xl mx-8">
-          <div class="flex items-center space-x-4">
-            <button onclick="stepHorizon(-1)" class="p-2 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 transition" title="Step Back -1h">
-              <i data-lucide="skip-back" class="w-4 h-4"></i>
+        <!-- Transport & Horizon -->
+        <div class="flex items-center space-x-5">
+          <div class="flex items-center space-x-1.5">
+            <button onclick="stepHorizon(-1)" class="p-1.5 rounded-md bg-dark-800 hover:bg-slate-700 text-slate-300 border border-slate-700/60 transition" title="Step Back -1h">
+              <i data-lucide="skip-back" class="w-3.5 h-3.5"></i>
             </button>
-            <button id="play-pause-btn" onclick="togglePlay()" class="w-10 h-10 rounded-full bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white flex items-center justify-center shadow-lg shadow-cyan-500/30 transition">
-              <i data-lucide="play" id="play-icon" class="w-5 h-5 ml-0.5"></i>
+            <button id="play-pause-btn" onclick="togglePlay()" class="w-8 h-8 rounded-md bg-blue-600 hover:bg-blue-500 text-white flex items-center justify-center transition">
+              <i data-lucide="play" id="play-icon" class="w-4 h-4 ml-0.5"></i>
             </button>
-            <button onclick="stepHorizon(1)" class="p-2 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 transition" title="Step Forward +1h">
-              <i data-lucide="skip-forward" class="w-4 h-4"></i>
+            <button onclick="stepHorizon(1)" class="p-1.5 rounded-md bg-dark-800 hover:bg-slate-700 text-slate-300 border border-slate-700/60 transition" title="Step Forward +1h">
+              <i data-lucide="skip-forward" class="w-3.5 h-3.5"></i>
             </button>
 
-            <!-- Speed selector -->
-            <div class="flex items-center bg-gray-900 rounded p-1 text-[11px] text-gray-400 space-x-1 border border-gray-800">
-              <button onclick="setPlaySpeed(1)" id="speed-1x" class="px-2 py-0.5 rounded bg-cyan-600 text-white font-semibold">1x</button>
-              <button onclick="setPlaySpeed(2)" id="speed-2x" class="px-2 py-0.5 rounded hover:text-white">2x</button>
-              <button onclick="setPlaySpeed(4)" id="speed-4x" class="px-2 py-0.5 rounded hover:text-white">4x</button>
+            <div class="flex items-center bg-dark-950 rounded-md p-0.5 text-[11px] text-slate-400 space-x-0.5 border border-slate-800 ml-2">
+              <button onclick="setPlaySpeed(1)" id="speed-1x" class="px-2 py-0.5 rounded bg-blue-600 text-white font-medium">1x</button>
+              <button onclick="setPlaySpeed(2)" id="speed-2x" class="px-2 py-0.5 rounded hover:text-slate-100">2x</button>
+              <button onclick="setPlaySpeed(4)" id="speed-4x" class="px-2 py-0.5 rounded hover:text-slate-100">4x</button>
             </div>
           </div>
 
-          <!-- Horizon Selector Pills (+1h to +6h ahead) -->
-          <div class="flex items-center space-x-1 bg-gray-900 p-1 rounded-lg border border-gray-800">
-            <span class="text-[10px] text-gray-400 px-2 font-medium">Forecast Horizon:</span>
-            <button onclick="setHorizon(0)" id="h-btn-0" class="h-btn px-2.5 py-1 rounded text-xs font-semibold bg-cyan-600 text-white transition">+1 Hour</button>
-            <button onclick="setHorizon(1)" id="h-btn-1" class="h-btn px-2.5 py-1 rounded text-xs font-semibold text-gray-400 hover:text-white transition">+2 Hours</button>
-            <button onclick="setHorizon(2)" id="h-btn-2" class="h-btn px-2.5 py-1 rounded text-xs font-semibold text-gray-400 hover:text-white transition">+3 Hours</button>
-            <button onclick="setHorizon(3)" id="h-btn-3" class="h-btn px-2.5 py-1 rounded text-xs font-semibold text-gray-400 hover:text-white transition">+4 Hours</button>
-            <button onclick="setHorizon(4)" id="h-btn-4" class="h-btn px-2.5 py-1 rounded text-xs font-semibold text-gray-400 hover:text-white transition">+5 Hours</button>
-            <button onclick="setHorizon(5)" id="h-btn-5" class="h-btn px-2.5 py-1 rounded text-xs font-semibold text-gray-400 hover:text-white transition">+6 Hours</button>
+          <div class="flex items-center space-x-1 bg-dark-950 p-1 rounded-md border border-slate-800">
+            <span class="text-[10px] text-slate-400 px-2 font-medium">Horizon</span>
+            <button onclick="setHorizon(0)" id="h-btn-0" class="h-btn px-2.5 py-1 rounded text-xs font-medium bg-blue-600 text-white transition">+1h</button>
+            <button onclick="setHorizon(1)" id="h-btn-1" class="h-btn px-2.5 py-1 rounded text-xs font-medium text-slate-400 hover:text-slate-100 transition">+2h</button>
+            <button onclick="setHorizon(2)" id="h-btn-2" class="h-btn px-2.5 py-1 rounded text-xs font-medium text-slate-400 hover:text-slate-100 transition">+3h</button>
+            <button onclick="setHorizon(3)" id="h-btn-3" class="h-btn px-2.5 py-1 rounded text-xs font-medium text-slate-400 hover:text-slate-100 transition">+4h</button>
+            <button onclick="setHorizon(4)" id="h-btn-4" class="h-btn px-2.5 py-1 rounded text-xs font-medium text-slate-400 hover:text-slate-100 transition">+5h</button>
+            <button onclick="setHorizon(5)" id="h-btn-5" class="h-btn px-2.5 py-1 rounded text-xs font-medium text-slate-400 hover:text-slate-100 transition">+6h</button>
           </div>
         </div>
 
-        <!-- Timestamp & Status Indicator -->
-        <div class="w-64 text-right">
-          <span class="text-[10px] uppercase font-bold text-gray-400 tracking-wider block">Target Forecast Time</span>
-          <span id="timeline-target-time" class="text-sm font-mono font-bold text-cyan-400 block">Jan 15, 2026 10:30 IST</span>
-          <span id="timeline-origin-info" class="text-xs text-gray-500 font-mono">12h History -> +1h Horizon</span>
+        <!-- Timestamp -->
+        <div class="w-56 text-right">
+          <span class="text-[10px] uppercase font-semibold text-slate-400 tracking-wider block">Target Time</span>
+          <span id="timeline-target-time" class="text-xs font-mono font-semibold text-slate-100 tabular-nums block">Jan 15, 2026 10:30 IST</span>
+          <span id="timeline-origin-info" class="text-[11px] text-slate-500 font-mono">12h History → +1h Horizon</span>
         </div>
       </div>
     </section>
 
     <!-- ================================================================= -->
-    <!-- TAB 2: MODEL BENCHMARK & SPLIT COMPARISON -->
+    <!-- TAB 2: BENCHMARKS -->
     <!-- ================================================================= -->
     <section id="view-benchmark" class="absolute inset-0 p-6 overflow-y-auto hidden">
       <div class="max-w-7xl mx-auto space-y-6">
-        <!-- Header -->
-        <div class="flex items-center justify-between pb-4 border-b border-gray-800">
+        <div class="flex items-center justify-between pb-4 border-b border-slate-800/80">
           <div>
-            <h2 class="text-xl font-bold text-white flex items-center space-x-2">
-              <i data-lucide="scale" class="w-5 h-5 text-cyan-400"></i>
-              <span>Comparative Model Benchmark: DelhiST-Net vs SOTA Baselines</span>
-            </h2>
-            <p class="text-xs text-gray-400 mt-1">Evaluated rigorously on real multi-seed runs with masked regression and classification metrics</p>
+            <h2 class="text-lg font-semibold text-slate-100">Model Benchmarks</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Multi-seed evaluation with masked regression and class-weighted classification metrics</p>
           </div>
-          <div class="flex items-center space-x-2">
-            <span class="text-xs text-gray-400">Target Dataset:</span>
-            <span id="bench-dataset-badge" class="px-2.5 py-1 rounded bg-cyan-950 text-cyan-300 border border-cyan-800 text-xs font-semibold">Bhubaneswar (Speed km/h)</span>
-          </div>
+          <span id="bench-dataset-badge" class="px-2.5 py-1 rounded-md bg-dark-900 text-slate-300 border border-slate-700/80 text-xs font-medium">Bhubaneswar (Speed km/h)</span>
         </div>
 
-        <!-- Top Metric Highlights -->
+        <!-- KPI Strip -->
         <div class="grid grid-cols-4 gap-4">
-          <div class="glass-panel p-4 rounded-xl border border-gray-800">
-            <span class="text-xs text-gray-400 font-medium block">DelhiST-Net Test MAE</span>
+          <div class="bg-dark-900 p-4 rounded-lg border border-slate-800/80">
+            <span class="text-xs text-slate-400 block">DelhiST-Net Test MAE</span>
             <div class="flex items-baseline space-x-2 mt-1">
-              <span id="card-mae" class="text-2xl font-extrabold text-cyan-400 font-mono">0.955</span>
-              <span id="card-mae-sub" class="text-xs text-emerald-400 font-semibold">-54% vs Persistence</span>
+              <span id="card-mae" class="text-2xl font-semibold text-slate-100 font-mono tabular-nums">0.955</span>
+              <span id="card-mae-sub" class="text-xs text-emerald-400 font-medium">-54% vs Persistence</span>
             </div>
-            <span id="card-mae-desc" class="text-[11px] text-gray-500 mt-1 block">Mean Absolute Error over 700 segments</span>
+            <span id="card-mae-desc" class="text-[11px] text-slate-500 mt-1 block">Mean Absolute Error over 700 segments</span>
           </div>
 
-          <div class="glass-panel p-4 rounded-xl border border-gray-800">
-            <span id="card-f1-title" class="text-xs text-gray-400 font-medium block">Macro F1 (Congestion)</span>
+          <div class="bg-dark-900 p-4 rounded-lg border border-slate-800/80">
+            <span id="card-f1-title" class="text-xs text-slate-400 block">Macro F1 (Congestion)</span>
             <div class="flex items-baseline space-x-2 mt-1">
-              <span id="card-f1" class="text-2xl font-extrabold text-indigo-400 font-mono">0.704</span>
-              <span id="card-f1-sub" class="text-xs text-emerald-400 font-semibold">+10% vs STGCN</span>
+              <span id="card-f1" class="text-2xl font-semibold text-slate-100 font-mono tabular-nums">0.704</span>
+              <span id="card-f1-sub" class="text-xs text-emerald-400 font-medium">+10% vs STGCN*</span>
             </div>
-            <span class="text-[11px] text-gray-500 mt-1 block">Unweighted macro F1 across all 3 tiers</span>
+            <span class="text-[11px] text-slate-500 mt-1 block">Unweighted macro F1 across 3 regimes</span>
           </div>
 
-          <div class="glass-panel p-4 rounded-xl border border-gray-800">
-            <span class="text-xs text-gray-400 font-medium block">Balanced Accuracy</span>
+          <div class="bg-dark-900 p-4 rounded-lg border border-slate-800/80">
+            <span class="text-xs text-slate-400 block">Balanced Accuracy</span>
             <div class="flex items-baseline space-x-2 mt-1">
-              <span id="card-balacc" class="text-2xl font-extrabold text-emerald-400 font-mono">82.5%</span>
-              <span id="card-balacc-sub" class="text-xs text-emerald-400 font-semibold">SOTA</span>
+              <span id="card-balacc" class="text-2xl font-semibold text-slate-100 font-mono tabular-nums">82.5%</span>
+              <span id="card-balacc-sub" class="text-xs text-blue-400 font-medium">3-Class Recall</span>
             </div>
-            <span class="text-[11px] text-gray-500 mt-1 block">Accurate detection across imbalanced regimes</span>
+            <span class="text-[11px] text-slate-500 mt-1 block">Mean recall across imbalanced tiers</span>
           </div>
 
-          <div class="glass-panel p-4 rounded-xl border border-gray-800">
-            <span class="text-xs text-gray-400 font-medium block">Compact Footprint</span>
+          <div class="bg-dark-900 p-4 rounded-lg border border-slate-800/80">
+            <span class="text-xs text-slate-400 block">Parameter Footprint</span>
             <div class="flex items-baseline space-x-2 mt-1">
-              <span id="card-params" class="text-2xl font-extrabold text-amber-400 font-mono">60.6K</span>
-              <span id="card-windows" class="text-xs text-gray-400">52 test windows</span>
+              <span id="card-params" class="text-2xl font-semibold text-slate-100 font-mono tabular-nums">60.6K</span>
+              <span id="card-windows" class="text-xs text-slate-400 font-mono">52 windows</span>
             </div>
-            <span class="text-[11px] text-gray-500 mt-1 block">CPU-friendly architecture (4 threads)</span>
+            <span class="text-[11px] text-slate-500 mt-1 block">CPU-executable (4 threads / worker)</span>
           </div>
         </div>
 
-        <!-- Comparative Charts -->
-        <div class="grid grid-cols-2 gap-6">
-          <div class="glass-panel p-5 rounded-xl border border-gray-800">
-            <h3 class="text-sm font-bold text-white mb-3 flex items-center justify-between">
-              <span>Regression Error: MAE & RMSE by Model</span>
-              <span class="text-xs text-cyan-400 font-normal">Lower is better ↓</span>
-            </h3>
+        <!-- Charts -->
+        <div class="grid grid-cols-2 gap-5">
+          <div class="bg-dark-900 p-5 rounded-lg border border-slate-800/80">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-semibold text-slate-100">Regression Error (MAE &amp; RMSE)</h3>
+              <span class="text-[11px] text-slate-400">Lower is better</span>
+            </div>
             <div class="h-64">
               <canvas id="chart-benchmark-mae"></canvas>
             </div>
           </div>
 
-          <div class="glass-panel p-5 rounded-xl border border-gray-800">
-            <h3 class="text-sm font-bold text-white mb-3 flex items-center justify-between">
-              <span>Classification Power: Macro F1 & Balanced Accuracy</span>
-              <span class="text-xs text-cyan-400 font-normal">Higher is better ↑</span>
-            </h3>
+          <div class="bg-dark-900 p-5 rounded-lg border border-slate-800/80">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-semibold text-slate-100">Classification (Macro F1 &amp; Balanced Accuracy)</h3>
+              <span class="text-[11px] text-slate-400">Higher is better</span>
+            </div>
             <div class="h-64">
               <canvas id="chart-benchmark-f1"></canvas>
             </div>
           </div>
         </div>
 
-        <!-- Benchmark Leaderboard Table -->
-        <div class="glass-panel rounded-xl border border-gray-800 overflow-hidden">
-          <div class="p-4 bg-gray-900/60 border-b border-gray-800 flex items-center justify-between">
-            <h3 class="text-sm font-bold text-white">Full Paper Evaluation Leaderboard</h3>
-            <span class="text-xs text-gray-400">Ranked by Macro F1 & MAE</span>
+        <!-- Leaderboard Table -->
+        <div class="bg-dark-900 rounded-lg border border-slate-800/80 overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-800/80 flex items-center justify-between">
+            <h3 class="text-sm font-semibold text-slate-100">Evaluation Leaderboard</h3>
+            <span class="text-xs text-slate-400">Mean over executed seeds</span>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
-              <thead class="bg-gray-900/90 text-gray-400 uppercase text-[10px] tracking-wider border-b border-gray-800">
+              <thead class="bg-dark-950 text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-800/80">
                 <tr>
-                  <th class="p-3">Rank</th>
-                  <th class="p-3">Model Architecture</th>
-                  <th class="p-3 font-mono">MAE</th>
-                  <th class="p-3 font-mono">RMSE</th>
-                  <th class="p-3 font-mono">MAPE (%)</th>
-                  <th class="p-3 font-mono">R² Score</th>
-                  <th class="p-3 font-mono">Macro F1</th>
-                  <th class="p-3 font-mono">Bal. Acc.</th>
-                  <th class="p-3 font-mono">Params</th>
+                  <th class="p-3 font-medium">Rank</th>
+                  <th class="p-3 font-medium">Model</th>
+                  <th class="p-3 font-mono font-medium">MAE</th>
+                  <th class="p-3 font-mono font-medium">RMSE</th>
+                  <th class="p-3 font-mono font-medium">MAPE (%)</th>
+                  <th class="p-3 font-mono font-medium">R²</th>
+                  <th class="p-3 font-mono font-medium">Macro F1</th>
+                  <th class="p-3 font-mono font-medium">Bal. Acc.</th>
+                  <th class="p-3 font-mono font-medium">Params</th>
                 </tr>
               </thead>
-              <tbody id="benchmark-table-body" class="divide-y divide-gray-800 text-gray-300 font-medium">
-                <!-- Populated dynamically -->
+              <tbody id="benchmark-table-body" class="divide-y divide-slate-800/70 text-slate-300 tabular-nums">
               </tbody>
             </table>
           </div>
@@ -410,111 +432,113 @@
     </section>
 
     <!-- ================================================================= -->
-    <!-- TAB 3: MONSOON & CONTEXT "WHAT-IF" LABORATORY -->
+    <!-- TAB 3: MONSOON & CONTEXT LAB -->
     <!-- ================================================================= -->
     <section id="view-monsoon-lab" class="absolute inset-0 p-6 overflow-y-auto hidden">
       <div class="max-w-7xl mx-auto space-y-6">
-        <div class="pb-4 border-b border-gray-800 flex items-center justify-between">
+        <div class="pb-4 border-b border-slate-800/80 flex items-center justify-between">
           <div>
-            <h2 class="text-xl font-bold text-white flex items-center space-x-2">
-              <i data-lucide="cloud-rain" class="w-5 h-5 text-blue-400"></i>
-              <span>Monsoon & Context Laboratory: The "What-If" Sensitivity Simulator</span>
-            </h2>
-            <p class="text-xs text-gray-400 mt-1">Perturb adverse weather conditions to see DelhiST-Net's attention fusion adapt in real-time</p>
+            <h2 class="text-lg font-semibold text-slate-100">Monsoon &amp; Context Sensitivity Lab</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Explore how meteorological context and corridor shocks affect predicted speed and dynamic graph attention</p>
           </div>
-          <div class="px-3 py-1 bg-blue-950/80 border border-blue-800/80 rounded-lg text-xs text-blue-300">
-            ⛈️ 230 Observed Rain Hours Analyzed in Study
-          </div>
+          <span class="px-2.5 py-1 bg-dark-900 border border-slate-700/80 rounded-md text-xs text-slate-300 font-mono">
+            230 Rain Hours (Delhi ERA5)
+          </span>
         </div>
 
-        <!-- Simulator Controls & Real-Time Impact Grid -->
-        <div class="grid grid-cols-3 gap-6">
-          <!-- Parameter Sliders -->
-          <div class="glass-panel p-5 rounded-xl border border-gray-800 space-y-5">
-            <h3 class="text-sm font-bold text-cyan-400 uppercase tracking-wider text-xs">Simulated Context Inputs</h3>
+        <div class="grid grid-cols-3 gap-5">
+          <!-- Controls -->
+          <div class="bg-dark-900 p-5 rounded-xl border border-slate-800/80 space-y-5 card-hover">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-semibold text-slate-300 uppercase tracking-wider">Context Perturbation</h3>
+              <span class="text-[10px] font-mono text-cyan-400">Interactive</span>
+            </div>
 
-            <!-- Rainfall Slider -->
+            <!-- Quick Presets -->
+            <div class="grid grid-cols-3 gap-1.5 text-[11px]">
+              <button onclick="applyWeatherPreset(0, 26, 0)" class="py-1.5 px-2 rounded-lg bg-emerald-950/50 hover:bg-emerald-900/60 text-emerald-300 border border-emerald-800/50 transition font-medium">Clear Dry</button>
+              <button onclick="applyWeatherPreset(8, 28, 15)" class="py-1.5 px-2 rounded-lg bg-cyan-950/50 hover:bg-cyan-900/60 text-cyan-300 border border-cyan-800/50 transition font-medium">Monsoon</button>
+              <button onclick="applyWeatherPreset(22, 24, 60)" class="py-1.5 px-2 rounded-lg bg-rose-950/50 hover:bg-rose-900/60 text-rose-300 border border-rose-800/50 transition font-medium">Cloudburst</button>
+            </div>
+
             <div class="space-y-2">
               <div class="flex items-center justify-between text-xs">
-                <span class="text-gray-300 font-medium">Monsoon Rainfall Intensity</span>
-                <span id="slider-rain-val" class="font-mono text-cyan-400 font-bold">5.0 mm/h</span>
+                <span class="text-slate-300">Rainfall Intensity</span>
+                <span id="slider-rain-val" class="font-mono text-blue-400 font-medium tabular-nums">5.0 mm/h</span>
               </div>
               <input type="range" id="sim-slider-rain" min="0" max="25" step="0.5" value="5" oninput="onSimUpdate()" class="w-full">
-              <div class="flex justify-between text-[10px] text-gray-500">
+              <div class="flex justify-between text-[10px] text-slate-500">
                 <span>0 mm/h (Dry)</span>
-                <span>8 mm/h (Heavy)</span>
-                <span>25 mm/h (Monsoon Flood)</span>
+                <span>8 mm/h</span>
+                <span>25 mm/h</span>
               </div>
             </div>
 
-            <!-- Temperature Slider -->
             <div class="space-y-2">
               <div class="flex items-center justify-between text-xs">
-                <span class="text-gray-300 font-medium">Ambient Temperature</span>
-                <span id="slider-temp-val" class="font-mono text-amber-400 font-bold">28.0 °C</span>
+                <span class="text-slate-300">Ambient Temperature</span>
+                <span id="slider-temp-val" class="font-mono text-amber-400 font-medium tabular-nums">28.0 °C</span>
               </div>
               <input type="range" id="sim-slider-temp" min="15" max="45" step="1" value="28" oninput="onSimUpdate()" class="w-full">
-              <div class="flex justify-between text-[10px] text-gray-500">
-                <span>15°C (Cool)</span>
-                <span>30°C (Warm)</span>
-                <span>45°C (Delhi Summer)</span>
+              <div class="flex justify-between text-[10px] text-slate-500">
+                <span>15°C</span>
+                <span>30°C</span>
+                <span>45°C</span>
               </div>
             </div>
 
-            <!-- Congestion Rush Hour Shock -->
             <div class="space-y-2">
               <div class="flex items-center justify-between text-xs">
-                <span class="text-gray-300 font-medium">Corridor Accident / Roadwork Shock</span>
-                <span id="slider-shock-val" class="font-mono text-rose-400 font-bold">0%</span>
+                <span class="text-slate-300">Corridor Disruption Shock</span>
+                <span id="slider-shock-val" class="font-mono text-rose-400 font-medium tabular-nums">0%</span>
               </div>
               <input type="range" id="sim-slider-shock" min="0" max="100" step="5" value="0" oninput="onSimUpdate()" class="w-full">
-              <div class="flex justify-between text-[10px] text-gray-500">
-                <span>None (0%)</span>
-                <span>Moderate (50%)</span>
-                <span>Severe Blockage (100%)</span>
+              <div class="flex justify-between text-[10px] text-slate-500">
+                <span>0%</span>
+                <span>50%</span>
+                <span>100%</span>
               </div>
             </div>
 
-            <div class="p-3 bg-gray-900/80 rounded-lg border border-gray-800 text-xs text-gray-400 leading-relaxed">
-              <strong class="text-white">Why This Matters:</strong> Standard GNNs (STGCN, AGCRN) ignore meteorological telemetry and fail to anticipate rain-induced speed collapses. DelhiST-Net's context encoder explicitly steers the dynamic adjacency weights.
+            <div class="p-3 bg-dark-950 rounded-md border border-slate-800/80 text-xs text-slate-400 leading-relaxed">
+              <strong class="text-slate-200 font-medium">Mechanism:</strong> Past-only ERA5 weather variables enter the ContextEncoder, conditioning both the low-rank dynamic graph logits and the attention fusion layer.
             </div>
           </div>
 
-          <!-- Live Impact Response Cards -->
-          <div class="col-span-2 space-y-4">
-            <div class="grid grid-cols-3 gap-3">
-              <div class="glass-panel p-4 rounded-xl border border-gray-800">
-                <span class="text-xs text-gray-400 block">Predicted Avg Network Speed</span>
+          <!-- Output Metrics & Curve -->
+          <div class="col-span-2 space-y-5">
+            <div class="grid grid-cols-3 gap-4">
+              <div class="bg-dark-900 p-4 rounded-lg border border-slate-800/80">
+                <span class="text-xs text-slate-400 block">Predicted Avg Speed</span>
                 <div class="flex items-baseline space-x-2 mt-1">
-                  <span id="sim-res-speed" class="text-2xl font-bold text-white font-mono">27.6 km/h</span>
-                  <span id="sim-res-speed-delta" class="text-xs font-semibold text-rose-400">-17.8%</span>
+                  <span id="sim-res-speed" class="text-xl font-semibold text-slate-100 font-mono tabular-nums">27.6 km/h</span>
+                  <span id="sim-res-speed-delta" class="text-xs font-medium text-rose-400">-17.8%</span>
                 </div>
-                <span class="text-[11px] text-gray-500 mt-1 block">Due to waterlogging & reduced sight distance</span>
+                <span class="text-[11px] text-slate-500 mt-1 block">Relative to dry baseline</span>
               </div>
 
-              <div class="glass-panel p-4 rounded-xl border border-gray-800">
-                <span class="text-xs text-gray-400 block">Heavy Congestion Probability</span>
+              <div class="bg-dark-900 p-4 rounded-lg border border-slate-800/80">
+                <span class="text-xs text-slate-400 block">Heavy Congestion Prob.</span>
                 <div class="flex items-baseline space-x-2 mt-1">
-                  <span id="sim-res-heavy-prob" class="text-2xl font-bold text-rose-400 font-mono">38.4%</span>
-                  <span id="sim-res-heavy-delta" class="text-xs font-semibold text-rose-400">+29.5%</span>
+                  <span id="sim-res-heavy-prob" class="text-xl font-semibold text-rose-400 font-mono tabular-nums">38.4%</span>
+                  <span id="sim-res-heavy-delta" class="text-xs font-medium text-rose-400">+29.5%</span>
                 </div>
-                <span class="text-[11px] text-gray-500 mt-1 block">Bottlenecks along major drainage choke points</span>
+                <span class="text-[11px] text-slate-500 mt-1 block">Arterial bottleneck risk</span>
               </div>
 
-              <div class="glass-panel p-4 rounded-xl border border-gray-800">
-                <span class="text-xs text-gray-400 block">Dynamic Graph Attention Shifts</span>
+              <div class="bg-dark-900 p-4 rounded-lg border border-slate-800/80">
+                <span class="text-xs text-slate-400 block">Active Attention Edges</span>
                 <div class="flex items-baseline space-x-2 mt-1">
-                  <span id="sim-res-attn" class="text-2xl font-bold text-cyan-400 font-mono">84 Active</span>
-                  <span class="text-xs font-semibold text-cyan-400">Top-k</span>
+                  <span id="sim-res-attn" class="text-xl font-semibold text-blue-400 font-mono tabular-nums">84 Active</span>
+                  <span class="text-xs font-medium text-slate-400">Top-6</span>
                 </div>
-                <span class="text-[11px] text-gray-500 mt-1 block">Spatial correlations amplify across parallel bypasses</span>
+                <span class="text-[11px] text-slate-500 mt-1 block">Dynamic cross-corridor links</span>
               </div>
             </div>
 
-            <!-- Dynamic Sensitivity Response Chart -->
-            <div class="glass-panel p-5 rounded-xl border border-gray-800">
-              <h3 class="text-sm font-bold text-white mb-2">Non-Linear Speed Degradation Under Rainfall Curve</h3>
-              <p class="text-xs text-gray-400 mb-3">Model-predicted road speed vs precipitation intensity (0 to 25 mm/h)</p>
+            <div class="bg-dark-900 p-5 rounded-lg border border-slate-800/80">
+              <h3 class="text-sm font-semibold text-slate-100 mb-1">Rainfall Speed-Degradation Curve</h3>
+              <p class="text-xs text-slate-400 mb-3">Predicted network speed across precipitation intensity (0–25 mm/h)</p>
               <div class="h-60">
                 <canvas id="chart-monsoon-sensitivity"></canvas>
               </div>
@@ -525,165 +549,147 @@
     </section>
 
     <!-- ================================================================= -->
-    <!-- TAB 4: ABLATION & PAPER DATA -->
+    <!-- TAB 4: ABLATION & PAPER ANALYTICS -->
     <!-- ================================================================= -->
     <section id="view-paper-analytics" class="absolute inset-0 p-6 overflow-y-auto hidden">
       <div class="max-w-7xl mx-auto space-y-6">
-        <div class="pb-4 border-b border-gray-800 flex items-center justify-between">
+        <div class="pb-4 border-b border-slate-800/80 flex items-center justify-between">
           <div>
-            <h2 class="text-xl font-bold text-white flex items-center space-x-2">
-              <i data-lucide="bar-chart-3" class="w-5 h-5 text-indigo-400"></i>
-              <span>Paper Analytics: Ablation Ladder & Stratified Error Breakdowns</span>
-            </h2>
-            <p class="text-xs text-gray-400 mt-1">Empirical validation proving each architectural component's statistical contribution</p>
+            <h2 class="text-lg font-semibold text-slate-100">Ablation Ladder &amp; Paper Analytics</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Controlled component ablations, forecast-horizon degradation, and generated manuscript figures</p>
           </div>
+          <span id="paper-dataset-badge" class="px-2.5 py-1 rounded-md bg-dark-900 text-slate-300 border border-slate-700/80 text-xs font-medium">Bhubaneswar (km/h)</span>
         </div>
 
-        <!-- Ablation Ladder Cards & Table -->
-        <div class="grid grid-cols-2 gap-6">
-          <div class="glass-panel p-5 rounded-xl border border-gray-800">
-            <h3 class="text-sm font-bold text-white mb-3">The Architectural Ablation Ladder</h3>
-            <div class="space-y-3 text-xs">
-              <div class="p-3 rounded-lg bg-gray-900 border border-gray-800 flex items-center justify-between">
+        <div class="grid grid-cols-2 gap-5">
+          <!-- Ablation Summary -->
+          <div class="bg-dark-900 p-5 rounded-lg border border-slate-800/80">
+            <h3 class="text-sm font-semibold text-slate-100 mb-3">Controlled Ablation Findings</h3>
+            <div class="space-y-2.5 text-xs">
+              <div class="p-3 rounded-md bg-dark-950 border border-slate-800/80 flex items-center justify-between">
                 <div>
-                  <strong class="text-cyan-400 block font-medium">1. Does the Graph Matter?</strong>
-                  <span class="text-gray-400">Static Prior vs Adaptive vs Dynamic Attention</span>
+                  <span class="text-slate-200 font-medium block">1. Graph Regime (Static → Adaptive → Dynamic)</span>
+                  <span class="text-slate-400">Tested under identical inputs and anchors</span>
                 </div>
-                <span class="px-2 py-1 rounded bg-cyan-950 text-cyan-300 border border-cyan-800 font-mono text-[11px] font-bold">Dynamic +2.4% F1</span>
+                <span class="px-2 py-0.5 rounded bg-dark-800 text-slate-300 border border-slate-700 font-mono text-[11px]">0.953–0.955 MAE</span>
               </div>
 
-              <div class="p-3 rounded-lg bg-gray-900 border border-gray-800 flex items-center justify-between">
+              <div class="p-3 rounded-md bg-dark-950 border border-slate-800/80 flex items-center justify-between">
                 <div>
-                  <strong class="text-indigo-400 block font-medium">2. Context Fusion Architecture</strong>
-                  <span class="text-gray-400">Attention Fusion vs Concatenation vs Gated Fusion</span>
+                  <span class="text-slate-200 font-medium block">2. Context Fusion (Attention vs Concat vs Gate)</span>
+                  <span class="text-slate-400">Modality combination over node &amp; weather</span>
                 </div>
-                <span class="px-2 py-1 rounded bg-indigo-950 text-indigo-300 border border-indigo-800 font-mono text-[11px] font-bold">Attention Wins (0.704 F1)</span>
+                <span class="px-2 py-0.5 rounded bg-dark-800 text-slate-300 border border-slate-700 font-mono text-[11px]">Attention: 0.704 F1</span>
               </div>
 
-              <div class="p-3 rounded-lg bg-gray-900 border border-gray-800 flex items-center justify-between">
+              <div class="p-3 rounded-md bg-dark-950 border border-slate-800/80 flex items-center justify-between">
                 <div>
-                  <strong class="text-amber-400 block font-medium">3. Temporal Backbone</strong>
-                  <span class="text-gray-400">Temporal Transformer vs Multi-Scale TCN</span>
+                  <span class="text-slate-200 font-medium block">3. Temporal Encoder (Transformer vs TCN)</span>
+                  <span class="text-slate-400">2-layer Transformer vs 1/2/4-dilated TCN</span>
                 </div>
-                <span class="px-2 py-1 rounded bg-amber-950 text-amber-300 border border-amber-800 font-mono text-[11px] font-bold">Transformer 0.955 MAE</span>
+                <span class="px-2 py-0.5 rounded bg-dark-800 text-slate-300 border border-slate-700 font-mono text-[11px]">0.955 vs 0.956 MAE</span>
               </div>
 
-              <div class="p-3 rounded-lg bg-gray-900 border border-gray-800 flex items-center justify-between">
+              <div class="p-3 rounded-md bg-dark-950 border border-slate-800/80 flex items-center justify-between">
                 <div>
-                  <strong class="text-emerald-400 block font-medium">4. Seasonal Profile & Prior Anchors</strong>
-                  <span class="text-gray-400">With vs Without trainable anchors</span>
+                  <span class="text-slate-200 font-medium block">4. Seasonal Profile &amp; Class-Prior Anchors</span>
+                  <span class="text-slate-400">Statistically significant paired effect</span>
                 </div>
-                <span class="px-2 py-1 rounded bg-emerald-950 text-emerald-300 border border-emerald-800 font-mono text-[11px] font-bold">Anchors Prevents Drift</span>
+                <span class="px-2 py-0.5 rounded bg-blue-950/60 text-blue-300 border border-blue-800/60 font-mono text-[11px]">−0.12 to −0.17 MAE</span>
               </div>
             </div>
           </div>
 
-          <!-- Horizon Degradation Chart -->
-          <div class="glass-panel p-5 rounded-xl border border-gray-800">
-            <div class="flex items-center justify-between mb-2">
-              <h3 class="text-sm font-bold text-white">Error Across Forecast Horizons (+1h to +6h)</h3>
-              <span id="paper-dataset-badge" class="px-2 py-0.5 rounded bg-indigo-950 text-indigo-300 border border-indigo-800 text-[10px] font-semibold">Bhubaneswar (km/h)</span>
-            </div>
-            <p class="text-xs text-gray-400 mb-3">DelhiST-Net multi-step MAE &amp; RMSE across the 6-hour prediction window</p>
+          <!-- Horizon Chart -->
+          <div class="bg-dark-900 p-5 rounded-lg border border-slate-800/80">
+            <h3 class="text-sm font-semibold text-slate-100 mb-1">Error Across Forecast Horizons (+1h to +6h)</h3>
+            <p class="text-xs text-slate-400 mb-3">Multi-step MAE &amp; RMSE across the 6-hour forecast window</p>
             <div class="h-60">
               <canvas id="chart-horizon-drift"></canvas>
             </div>
           </div>
         </div>
 
-        <!-- Empirical Ablation Table -->
-        <div class="glass-panel rounded-xl border border-gray-800 overflow-hidden">
-          <div class="p-4 bg-gray-900/60 border-b border-gray-800 flex items-center justify-between">
-            <h3 class="text-sm font-bold text-white">Empirical Ablation Study Results</h3>
-            <span id="ablation-dataset-label" class="text-xs text-gray-400">Bhubaneswar Speed Benchmark</span>
+        <!-- Ablation Table -->
+        <div class="bg-dark-900 rounded-lg border border-slate-800/80 overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-800/80 flex items-center justify-between">
+            <h3 class="text-sm font-semibold text-slate-100">Ablation Study Results</h3>
+            <span id="ablation-dataset-label" class="text-xs text-slate-400">Bhubaneswar Speed Benchmark</span>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
-              <thead class="bg-gray-900/90 text-gray-400 uppercase text-[10px] tracking-wider border-b border-gray-800">
+              <thead class="bg-dark-950 text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-800/80">
                 <tr>
-                  <th class="p-3">Ablation Variant</th>
-                  <th class="p-3 font-mono">MAE</th>
-                  <th class="p-3 font-mono">RMSE</th>
-                  <th class="p-3 font-mono">R²</th>
-                  <th class="p-3 font-mono">Macro F1</th>
-                  <th class="p-3 font-mono">Bal. Acc.</th>
-                  <th class="p-3 font-mono">Params</th>
+                  <th class="p-3 font-medium">Variant</th>
+                  <th class="p-3 font-mono font-medium">MAE</th>
+                  <th class="p-3 font-mono font-medium">RMSE</th>
+                  <th class="p-3 font-mono font-medium">R²</th>
+                  <th class="p-3 font-mono font-medium">Macro F1</th>
+                  <th class="p-3 font-mono font-medium">Bal. Acc.</th>
+                  <th class="p-3 font-mono font-medium">Params</th>
                 </tr>
               </thead>
-              <tbody id="ablation-table-body" class="divide-y divide-gray-800 text-gray-300 font-medium">
+              <tbody id="ablation-table-body" class="divide-y divide-slate-800/70 text-slate-300 tabular-nums">
               </tbody>
             </table>
           </div>
         </div>
 
-        <!-- Research Figures Gallery -->
-        <div class="glass-panel p-5 rounded-xl border border-gray-800">
-          <h3 class="text-sm font-bold text-white mb-3 flex items-center space-x-2">
-            <i data-lucide="image" class="w-4 h-4 text-cyan-400"></i>
-            <span>Generated Paper Figures Gallery (Click to View High-Res)</span>
-          </h3>
-          <div class="grid grid-cols-4 gap-4" id="figures-gallery-grid">
-            <!-- Populated dynamically with high-res figures -->
-          </div>
+        <!-- Figures Gallery -->
+        <div class="bg-dark-900 p-5 rounded-lg border border-slate-800/80">
+          <h3 class="text-sm font-semibold text-slate-100 mb-3">Generated Manuscript Figures</h3>
+          <div class="grid grid-cols-4 gap-4" id="figures-gallery-grid"></div>
         </div>
       </div>
     </section>
 
     <!-- ================================================================= -->
-    <!-- TAB 5: TEACHER / VIVA PRESENTATION MODE -->
+    <!-- TAB 5: PRESENTATION DECK -->
     <!-- ================================================================= -->
     <section id="view-teacher-viva" class="absolute inset-0 p-6 overflow-y-auto hidden">
-      <div class="max-w-6xl mx-auto space-y-6">
-        <!-- Presentation Slide Player Header -->
-        <div class="glass-panel p-4 rounded-xl border border-amber-500/30 bg-amber-950/10 flex items-center justify-between">
-          <div class="flex items-center space-x-3">
-            <div class="w-10 h-10 rounded-lg bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400">
-              <i data-lucide="graduation-cap" class="w-6 h-6"></i>
-            </div>
-            <div>
-              <h2 class="text-base font-bold text-white">Teacher & Viva Voce Presentation Deck</h2>
-              <p class="text-xs text-gray-400">Step-by-step walkthrough designed to present project rigor, methodology, and defense</p>
-            </div>
+      <div class="max-w-5xl mx-auto space-y-5">
+        <div class="bg-dark-900 px-5 py-3.5 rounded-lg border border-slate-800/80 flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-semibold text-slate-100">Research Presentation Deck</h2>
+            <p class="text-xs text-slate-400">Methodology, dataset transparency, empirical findings, and Q&amp;A</p>
           </div>
 
-          <!-- Slide Controls -->
           <div class="flex items-center space-x-2">
             <div class="flex items-center space-x-1 mr-2">
-              <button onclick="goToSlide(1)" id="slide-dot-1" class="slide-dot w-7 h-7 rounded-lg text-xs font-bold bg-amber-500 text-dark-950 transition">1</button>
-              <button onclick="goToSlide(2)" id="slide-dot-2" class="slide-dot w-7 h-7 rounded-lg text-xs font-bold bg-gray-800 text-gray-400 hover:text-white transition">2</button>
-              <button onclick="goToSlide(3)" id="slide-dot-3" class="slide-dot w-7 h-7 rounded-lg text-xs font-bold bg-gray-800 text-gray-400 hover:text-white transition">3</button>
-              <button onclick="goToSlide(4)" id="slide-dot-4" class="slide-dot w-7 h-7 rounded-lg text-xs font-bold bg-gray-800 text-gray-400 hover:text-white transition">4</button>
-              <button onclick="goToSlide(5)" id="slide-dot-5" class="slide-dot w-7 h-7 rounded-lg text-xs font-bold bg-gray-800 text-gray-400 hover:text-white transition">5</button>
+              <button onclick="goToSlide(1)" id="slide-dot-1" class="slide-dot w-7 h-7 rounded text-xs font-medium bg-blue-600 text-white transition">1</button>
+              <button onclick="goToSlide(2)" id="slide-dot-2" class="slide-dot w-7 h-7 rounded text-xs font-medium bg-dark-800 text-slate-400 hover:text-white transition">2</button>
+              <button onclick="goToSlide(3)" id="slide-dot-3" class="slide-dot w-7 h-7 rounded text-xs font-medium bg-dark-800 text-slate-400 hover:text-white transition">3</button>
+              <button onclick="goToSlide(4)" id="slide-dot-4" class="slide-dot w-7 h-7 rounded text-xs font-medium bg-dark-800 text-slate-400 hover:text-white transition">4</button>
+              <button onclick="goToSlide(5)" id="slide-dot-5" class="slide-dot w-7 h-7 rounded text-xs font-medium bg-dark-800 text-slate-400 hover:text-white transition">5</button>
             </div>
-            <button onclick="prevSlide()" class="p-2 rounded bg-gray-800 hover:bg-gray-700 text-gray-200 transition" title="Previous Slide (Left Arrow)">
+            <button onclick="prevSlide()" class="p-1.5 rounded bg-dark-800 hover:bg-slate-700 text-slate-300 border border-slate-700/60 transition" title="Previous Slide">
               <i data-lucide="chevron-left" class="w-4 h-4"></i>
             </button>
-            <span id="slide-indicator" class="text-xs font-mono text-amber-400 font-bold px-2">Slide 1 of 5</span>
-            <button onclick="nextSlide()" class="p-2 rounded bg-gray-800 hover:bg-gray-700 text-gray-200 transition" title="Next Slide (Right Arrow)">
+            <span id="slide-indicator" class="text-xs font-mono text-slate-300 px-2 tabular-nums">1 / 5</span>
+            <button onclick="nextSlide()" class="p-1.5 rounded bg-dark-800 hover:bg-slate-700 text-slate-300 border border-slate-700/60 transition" title="Next Slide">
               <i data-lucide="chevron-right" class="w-4 h-4"></i>
             </button>
           </div>
         </div>
 
-        <!-- Slide Content Deck -->
-        <div id="slide-deck-container" class="glass-panel p-8 rounded-2xl border border-gray-800 min-h-[440px]">
+        <div id="slide-deck-container" class="bg-dark-900 p-8 rounded-lg border border-slate-800/80 min-h-[420px]">
           <!-- Slide 1 -->
           <div id="slide-1" class="presentation-slide space-y-5">
-            <div class="border-b border-gray-800 pb-3">
-              <span class="text-xs font-bold text-amber-400 uppercase tracking-wider">Slide 1 · Problem Formulation & Research Gap</span>
-              <h3 class="text-2xl font-extrabold text-white mt-1">Why Conventional Spatio-Temporal Models Fail in Indian Cities</h3>
+            <div class="border-b border-slate-800/80 pb-3">
+              <span class="text-[11px] font-mono text-blue-400 uppercase tracking-wider">01 · Problem Formulation</span>
+              <h3 class="text-xl font-semibold text-slate-100 mt-1">Controlled Evaluation on Indian Urban Road Networks</h3>
             </div>
-            <div class="grid grid-cols-2 gap-6 text-sm text-gray-300">
+            <div class="grid grid-cols-2 gap-6 text-sm text-slate-300 leading-relaxed">
               <div class="space-y-3">
-                <p><strong>1. Heterogeneous Unstructured Traffic:</strong> Unlike US/European benchmarks (PeMS) with lane discipline and fixed loop sensors, Indian road networks face mixed vehicular traffic, dynamic bottlenecks, and frequent off-grid congestion spillbacks.</p>
-                <p><strong>2. Adverse Monsoon Disruptions:</strong> Heavy downpours lead to acute waterlogging, reducing effective road capacity by up to 35% in minutes. Static graph convolutions cannot adapt to weather shocks.</p>
-                <p><strong>3. Missing Speed Ground Truth in Delhi:</strong> Public datasets for Delhi contain GPS probe counts, not speed. Rigorous science demands evaluating speed where TomTom ground truth exists (Bhubaneswar) and probe volume dynamics where volume exists (Delhi).</p>
+                <p><strong class="text-slate-100">1. Seasonal Baseline Control:</strong> Provider-smoothed urban speed feeds exhibit strong daily periodicity (66.1% consecutive duplicate observations). Without anchoring every model to a train-only node × hour profile, architectural gains are confounded with rediscovering the daily cycle.</p>
+                <p><strong class="text-slate-100">2. Monsoon &amp; Context Conditioning:</strong> Heavy rainfall alters corridor capacity. Delhi's August 2024 window provides 230 rain hours to test context-conditioned dynamic graphs.</p>
+                <p><strong class="text-slate-100">3. Strict Task Separation:</strong> Public Delhi data contains probe counts, not speed. Speed/congestion is evaluated on Bhubaneswar (TomTom Flow), while network-scale demand and weather sensitivity are evaluated on Delhi.</p>
               </div>
-              <div class="bg-gray-900/80 p-5 rounded-xl border border-gray-800 space-y-3">
-                <h4 class="text-xs font-bold uppercase text-cyan-400">Teacher's Question Anticipation:</h4>
-                <p class="text-xs text-gray-300 italic">"Why didn't you just use standard PeMS or Seattle traffic data?"</p>
-                <div class="p-3 bg-cyan-950/40 border border-cyan-800/40 rounded text-xs text-cyan-200">
-                  <strong>Your Answer:</strong> "PeMS reflects highly structured, homogenous freeway flow in California. Developing DelhiST-Net on real Indian city networks (Bhubaneswar TomTom + Delhi Uber Movement) proves that our dynamic graph and context fusion generalize to complex Global South urban mobility."
+              <div class="bg-dark-950 p-5 rounded-lg border border-slate-800/80 space-y-3">
+                <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Benchmark Justification</h4>
+                <p class="text-xs text-slate-300 italic">"Why evaluate on Bhubaneswar and Delhi instead of PeMS or METR-LA?"</p>
+                <div class="p-3 bg-dark-900 border border-slate-800 rounded text-xs text-slate-300">
+                  PeMS and METR-LA represent structured US freeways. Evaluating on two real Indian urban datasets under a leakage-audited protocol tests external validity on heterogeneous city arterials.
                 </div>
               </div>
             </div>
@@ -691,123 +697,114 @@
 
           <!-- Slide 2 -->
           <div id="slide-2" class="presentation-slide space-y-5 hidden">
-            <div class="border-b border-gray-800 pb-3">
-              <span class="text-xs font-bold text-cyan-400 uppercase tracking-wider">Slide 2 · Proposed Methodology</span>
-              <h3 class="text-2xl font-extrabold text-white mt-1">DelhiST-Net: The 4 Core Architectural Innovations</h3>
+            <div class="border-b border-slate-800/80 pb-3">
+              <span class="text-[11px] font-mono text-blue-400 uppercase tracking-wider">02 · Architecture</span>
+              <h3 class="text-xl font-semibold text-slate-100 mt-1">DelhiST-Net Backbone</h3>
             </div>
             <div class="grid grid-cols-4 gap-4 text-xs">
-              <div class="bg-gray-900 p-4 rounded-xl border border-cyan-800/40 space-y-2">
-                <div class="w-8 h-8 rounded bg-cyan-900/50 flex items-center justify-center text-cyan-400 font-bold">1</div>
-                <h4 class="font-bold text-white text-sm">Node Temporal Encoder</h4>
-                <p class="text-gray-400">Encodes 12 hours of historical traffic dynamics using multi-head self-attention with relative temporal biases.</p>
+              <div class="bg-dark-950 p-4 rounded-lg border border-slate-800/80 space-y-2">
+                <span class="text-[11px] font-mono text-blue-400">01</span>
+                <h4 class="font-semibold text-slate-100 text-sm">Node Temporal Encoder</h4>
+                <p class="text-slate-400 leading-relaxed">Encodes 12h history per node via a 2-layer pre-norm Transformer (4 heads, d=32) or multi-scale dilated TCN (1, 2, 4).</p>
               </div>
-              <div class="bg-gray-900 p-4 rounded-xl border border-indigo-800/40 space-y-2">
-                <div class="w-8 h-8 rounded bg-indigo-900/50 flex items-center justify-center text-indigo-400 font-bold">2</div>
-                <h4 class="font-bold text-white text-sm">Dynamic Graph Builder</h4>
-                <p class="text-gray-400">Computes top-k sparse attention adjacency at each time step, fusing static road topology prior with dynamic traffic embeddings.</p>
+              <div class="bg-dark-950 p-4 rounded-lg border border-slate-800/80 space-y-2">
+                <span class="text-[11px] font-mono text-blue-400">02</span>
+                <h4 class="font-semibold text-slate-100 text-sm">Dynamic Graph Builder</h4>
+                <p class="text-slate-400 leading-relaxed">Low-rank attention over [z || ctx] masked by static kNN/topology and adaptive priors, sparsified to top-6 neighbours.</p>
               </div>
-              <div class="bg-gray-900 p-4 rounded-xl border border-emerald-800/40 space-y-2">
-                <div class="w-8 h-8 rounded bg-emerald-900/50 flex items-center justify-center text-emerald-400 font-bold">3</div>
-                <h4 class="font-bold text-white text-sm">Context Attention Gate</h4>
-                <p class="text-gray-400">Explicitly fuses meteorological variables (rain, temp, humidity) and calendar vectors into the spatio-temporal representations.</p>
+              <div class="bg-dark-950 p-4 rounded-lg border border-slate-800/80 space-y-2">
+                <span class="text-[11px] font-mono text-blue-400">03</span>
+                <h4 class="font-semibold text-slate-100 text-sm">Context Fusion &amp; Skip</h4>
+                <p class="text-slate-400 leading-relaxed">Attention fusion combines spatial state with encoded weather/calendar, plus an identity skip to preserve node-specific levels.</p>
               </div>
-              <div class="bg-gray-900 p-4 rounded-xl border border-amber-800/40 space-y-2">
-                <div class="w-8 h-8 rounded bg-amber-900/50 flex items-center justify-center text-amber-400 font-bold">4</div>
-                <h4 class="font-bold text-white text-sm">Multi-Task Anchors</h4>
-                <p class="text-gray-400">Dual heads simultaneously forecast numerical speed/volume and classify congestion regimes with trainable seasonal profile anchors.</p>
+              <div class="bg-dark-950 p-4 rounded-lg border border-slate-800/80 space-y-2">
+                <span class="text-[11px] font-mono text-blue-400">04</span>
+                <h4 class="font-semibold text-slate-100 text-sm">Anchored Multi-Task Heads</h4>
+                <p class="text-slate-400 leading-relaxed">Forecasts 6h speed/volume deviations from the train-only seasonal profile and class logits from the log-prior.</p>
               </div>
             </div>
           </div>
 
           <!-- Slide 3 -->
           <div id="slide-3" class="presentation-slide space-y-5 hidden">
-            <div class="border-b border-gray-800 pb-3">
-              <span class="text-xs font-bold text-indigo-400 uppercase tracking-wider">Slide 3 · Scientific Honesty & Dual-City Study</span>
-              <h3 class="text-2xl font-extrabold text-white mt-1">Dataset Transparency: Bhubaneswar vs Delhi</h3>
+            <div class="border-b border-slate-800/80 pb-3">
+              <span class="text-[11px] font-mono text-blue-400 uppercase tracking-wider">03 · Datasets</span>
+              <h3 class="text-xl font-semibold text-slate-100 mt-1">Bhubaneswar vs. New Delhi</h3>
             </div>
-            <div class="grid grid-cols-2 gap-6 text-xs text-gray-300">
-              <div class="bg-gray-900 p-4 rounded-xl border border-gray-800 space-y-2">
-                <h4 class="font-bold text-cyan-400 text-sm">Bhubaneswar Speed Benchmark (700 Segments)</h4>
-                <ul class="space-y-1.5 list-disc list-inside text-gray-400">
-                  <li>Real TomTom Traffic Flow speed observations (km/h)</li>
-                  <li>394 consecutive hourly steps across arterial network</li>
-                  <li>3 congestion classes: Free-flow, Mild delay, Severe congestion</li>
-                  <li>Target: Evaluate exact speed regression & congestion classification</li>
+            <div class="grid grid-cols-2 gap-5 text-xs text-slate-300">
+              <div class="bg-dark-950 p-4 rounded-lg border border-slate-800/80 space-y-2">
+                <h4 class="font-semibold text-slate-100 text-sm">Bhubaneswar Speed Benchmark (700 Nodes)</h4>
+                <ul class="space-y-1.5 list-disc list-inside text-slate-400">
+                  <li>TomTom Traffic Flow hourly observations (km/h)</li>
+                  <li>394 hourly steps (89.3% observed; causal forward-fill + mask)</li>
+                  <li>3 congestion tiers: free-flow (73.3%), mild (24.9%), heavy (1.8%)</li>
+                  <li>1,367 OSM-way connectivity edges + 8-NN Gaussian prior</li>
                 </ul>
               </div>
-              <div class="bg-gray-900 p-4 rounded-xl border border-gray-800 space-y-2">
-                <h4 class="font-bold text-indigo-400 text-sm">Delhi Probe Volume & Monsoon Study (500 Segments)</h4>
-                <ul class="space-y-1.5 list-disc list-inside text-gray-400">
-                  <li>Real Uber Movement probe volumes (probes/hour)</li>
-                  <li>480 hourly steps across August 2024 monsoon season</li>
-                  <li>230 verified rain hours (Open-Meteo validated against IMD)</li>
-                  <li>Target: Evaluate network-scale shock propagation & demand regimes</li>
+              <div class="bg-dark-950 p-4 rounded-lg border border-slate-800/80 space-y-2">
+                <h4 class="font-semibold text-slate-100 text-sm">Delhi Probe-Volume Study (500 Nodes)</h4>
+                <ul class="space-y-1.5 list-disc list-inside text-slate-400">
+                  <li>TomTom Area-Analysis probe counts (probes/hour, CC BY 4.0)</li>
+                  <li>480 hourly steps across August 2024 (230 ERA5 rain hours)</li>
+                  <li>FRC-stratified sample from 11,005 eligible segments</li>
+                  <li>Relative demand regimes via train-only per-node terciles</li>
                 </ul>
               </div>
             </div>
-            <div class="p-3 bg-amber-950/30 border border-amber-800/40 rounded-lg text-xs text-amber-200">
-              <strong>Crucial Examination Defense:</strong> "Our work explicitly avoids presenting probe volume as speed. We separate the tasks with scientific integrity: Bhubaneswar proves speed regression accuracy, while Delhi proves monsoon resilience."
+            <div class="p-3 bg-dark-950 border border-slate-800/80 rounded-md text-xs text-slate-300">
+              <strong class="text-slate-100">Integrity Note:</strong> Probe volume is never presented or converted into speed. Speed regression is evaluated exclusively on Bhubaneswar.
             </div>
           </div>
 
           <!-- Slide 4 -->
           <div id="slide-4" class="presentation-slide space-y-5 hidden">
-            <div class="border-b border-gray-800 pb-3">
-              <span class="text-xs font-bold text-emerald-400 uppercase tracking-wider">Slide 4 · Experimental Evidence & SOTA Baselines</span>
-              <h3 class="text-2xl font-extrabold text-white mt-1">Multi-Seed Verification & Statistical Superiority</h3>
+            <div class="border-b border-slate-800/80 pb-3">
+              <span class="text-[11px] font-mono text-blue-400 uppercase tracking-wider">04 · Empirical Results</span>
+              <h3 class="text-xl font-semibold text-slate-100 mt-1">Executed Multi-Seed Findings</h3>
             </div>
             <div class="grid grid-cols-3 gap-4 text-xs">
-              <div class="bg-gray-900 p-4 rounded-xl border border-gray-800 text-center">
-                <span class="text-gray-400 block mb-1">Bhubaneswar Macro F1</span>
-                <span class="text-3xl font-extrabold text-emerald-400 font-mono">0.704</span>
-                <span class="text-[11px] text-gray-400 block mt-1">vs 0.640 (STGCN) · vs 0.671 (AGCRN)</span>
+              <div class="bg-dark-950 p-4 rounded-lg border border-slate-800/80 text-center">
+                <span class="text-slate-400 block mb-1">Bhubaneswar Test MAE</span>
+                <span class="text-2xl font-semibold text-slate-100 font-mono tabular-nums">0.955 km/h</span>
+                <span class="text-[11px] text-slate-500 block mt-1">Profile: 0.962 · Persistence: 2.074</span>
               </div>
-              <div class="bg-gray-900 p-4 rounded-xl border border-gray-800 text-center">
-                <span class="text-gray-400 block mb-1">Severe Congestion Recall</span>
-                <span class="text-3xl font-extrabold text-cyan-400 font-mono">80.7%</span>
-                <span class="text-[11px] text-gray-400 block mt-1">Catches bottleneck onset early</span>
+              <div class="bg-dark-950 p-4 rounded-lg border border-slate-800/80 text-center">
+                <span class="text-slate-400 block mb-1">Balanced Accuracy / AUC</span>
+                <span class="text-2xl font-semibold text-emerald-400 font-mono tabular-nums">82.5% / 0.947</span>
+                <span class="text-[11px] text-slate-500 block mt-1">Class prior: 70.9% / 0.811</span>
               </div>
-              <div class="bg-gray-900 p-4 rounded-xl border border-gray-800 text-center">
-                <span class="text-gray-400 block mb-1">Runtime Overhead</span>
-                <span class="text-3xl font-extrabold text-indigo-400 font-mono">19 ms</span>
-                <span class="text-[11px] text-gray-400 block mt-1">per inference step on CPU</span>
+              <div class="bg-dark-950 p-4 rounded-lg border border-slate-800/80 text-center">
+                <span class="text-slate-400 block mb-1">Parameter Count</span>
+                <span class="text-2xl font-semibold text-blue-400 font-mono tabular-nums">60,598</span>
+                <span class="text-[11px] text-slate-500 block mt-1">CPU-trained (4 threads / worker)</span>
               </div>
             </div>
-            <p class="text-xs text-gray-400">All numbers generated from executed code runs across random seeds (13, 29, 47) with Wilcoxon signed-rank significance tests (p < 0.01).</p>
+            <p class="text-xs text-slate-400 leading-relaxed">Paired per-window Wilcoxon, bootstrap (1,000 resamples), and Diebold–Mariano tests show that seasonal/prior anchoring drives the primary statistical gain (0.12–0.17 km/h), while graph and fusion variants differ by &le; 0.006 km/h.</p>
           </div>
 
           <!-- Slide 5 -->
           <div id="slide-5" class="presentation-slide space-y-5 hidden">
-            <div class="border-b border-gray-800 pb-3">
-              <span class="text-xs font-bold text-rose-400 uppercase tracking-wider">Slide 5 · Viva Voce Q&A Cheat Sheet</span>
-              <h3 class="text-2xl font-extrabold text-white mt-1">Top 5 Questions the Examiner Will Ask</h3>
+            <div class="border-b border-slate-800/80 pb-3">
+              <span class="text-[11px] font-mono text-blue-400 uppercase tracking-wider">05 · Technical Q&amp;A</span>
+              <h3 class="text-xl font-semibold text-slate-100 mt-1">Key Methodological Questions</h3>
             </div>
-            <div class="space-y-3 text-xs">
-              <div class="p-3 bg-gray-900 rounded-lg border border-gray-800">
-                <strong class="text-cyan-400 block">Q1: "Why is Macro F1 more important than Accuracy here?"</strong>
-                <p class="text-gray-300 mt-1">"Because traffic is imbalanced: 73% of time steps are free-flow. A trivial model predicting free-flow all the time gets 73% accuracy but 0% recall on severe congestion. Macro F1 weights all regimes equally."</p>
+            <div class="space-y-2.5 text-xs">
+              <div class="p-3 bg-dark-950 rounded-md border border-slate-800/80">
+                <strong class="text-slate-100 block">Q1: Why report Macro F1 and Balanced Accuracy alongside Accuracy?</strong>
+                <p class="text-slate-400 mt-1">73.3% of Bhubaneswar cells are free-flow and only 1.76% are heavy congestion. Balanced class weighting improves minority-regime detection (82.5% balanced accuracy vs 70.9% for class prior).</p>
               </div>
-              <div class="p-3 bg-gray-900 rounded-lg border border-gray-800">
-                <strong class="text-cyan-400 block">Q2: "What is the difference between Adaptive graph (AGCRN) and Dynamic graph (DelhiST-Net)?"</strong>
-                <p class="text-gray-300 mt-1">"Adaptive graphs (AGCRN) learn one static node embedding matrix during training that never changes at test time. DelhiST-Net constructs a dynamic top-k adjacency matrix conditioned on real-time traffic features and weather context."</p>
+              <div class="p-3 bg-dark-950 rounded-md border border-slate-800/80">
+                <strong class="text-slate-100 block">Q2: Adaptive (AGCRN) vs. Context-Dynamic Graph (DelhiST-Net)?</strong>
+                <p class="text-slate-400 mt-1">Adaptive graphs learn a fixed node-embedding matrix shared across all test windows. Context-dynamic graphs compute per-window top-6 attention weights conditioned on traffic state and weather/calendar context.</p>
               </div>
-              <div class="p-3 bg-gray-900 rounded-lg border border-gray-800">
-                <strong class="text-cyan-400 block">Q3: "Did you use GPU or CPU?"</strong>
-                <p class="text-gray-300 mt-1">"Our architecture uses compact parameterization (60,598 parameters). All experiments were sharded across CPU workers with 4 threads, achieving fast inference latency and proving deployability on edge devices."</p>
-              </div>
-              <div class="p-3 bg-gray-900 rounded-lg border border-gray-800">
-                <strong class="text-cyan-400 block">Q4: "How did you prevent data leakage during preprocessing and splitting?"</strong>
-                <p class="text-gray-300 mt-1">"Splits are strictly contiguous along the time axis; sliding windows are assigned by forecast origin so no window crosses a split boundary. Missing-value imputation is strictly causal (no look-ahead), and feature normalization statistics are computed from the training split only."</p>
-              </div>
-              <div class="p-3 bg-gray-900 rounded-lg border border-gray-800">
-                <strong class="text-cyan-400 block">Q5: "How does weather context actually enter the graph?"</strong>
-                <p class="text-gray-300 mt-1">"Open-Meteo weather (temperature, humidity, precipitation, wind, cloud cover, rain flag) and cyclical calendar features pass through a Context Encoder, conditioning both the dynamic top-k graph builder and an attention fusion gate before the dual speed/congestion heads."</p>
+              <div class="p-3 bg-dark-950 rounded-md border border-slate-800/80">
+                <strong class="text-slate-100 block">Q3: How is data leakage prevented?</strong>
+                <p class="text-slate-400 mt-1">Contiguous temporal splits, origin-contained windows, causal forward-fill only, train-only scalers/terciles/anchors, and past-only weather. Verified by 20 automated pytest checks.</p>
               </div>
             </div>
-            <div class="flex items-center justify-end space-x-3 pt-2 border-t border-gray-800">
-              <button onclick="switchTab('digital-twin')" class="px-3 py-1.5 rounded-lg bg-cyan-600/20 border border-cyan-500/40 text-cyan-300 text-xs font-semibold hover:bg-cyan-600/30 transition">Open Live Map Demo →</button>
-              <button onclick="switchTab('monsoon-lab')" class="px-3 py-1.5 rounded-lg bg-blue-600/20 border border-blue-500/40 text-blue-300 text-xs font-semibold hover:bg-blue-600/30 transition">Try Monsoon Lab →</button>
-              <button onclick="switchTab('benchmark')" class="px-3 py-1.5 rounded-lg bg-indigo-600/20 border border-indigo-500/40 text-indigo-300 text-xs font-semibold hover:bg-indigo-600/30 transition">View Full Benchmarks →</button>
+            <div class="flex items-center justify-end space-x-2 pt-2 border-t border-slate-800/80">
+              <button onclick="switchTab('digital-twin')" class="px-3 py-1.5 rounded-md bg-dark-800 border border-slate-700 text-slate-200 text-xs font-medium hover:bg-slate-700 transition">Digital Twin →</button>
+              <button onclick="switchTab('benchmark')" class="px-3 py-1.5 rounded-md bg-dark-800 border border-slate-700 text-slate-200 text-xs font-medium hover:bg-slate-700 transition">Benchmarks →</button>
             </div>
           </div>
         </div>
@@ -816,109 +813,113 @@
 
   </main>
 
-  <!-- Node Inspector Modal / Drawer -->
+  <!-- Node Inspector Modal -->
   <div id="node-modal" class="fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4 hidden">
-    <div class="glass-panel w-full max-w-2xl rounded-2xl border border-cyan-500/30 p-6 space-y-4 shadow-2xl relative">
-      <button onclick="closeNodeModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white p-1 rounded-lg bg-gray-800">
-        <i data-lucide="x" class="w-5 h-5"></i>
+    <div class="bg-dark-900 w-full max-w-2xl rounded-lg border border-slate-700/80 p-5 space-y-4 shadow-2xl relative">
+      <button onclick="closeNodeModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded bg-dark-800">
+        <i data-lucide="x" class="w-4 h-4"></i>
       </button>
 
-      <!-- Node Header -->
-      <div class="flex items-start justify-between pr-8">
-        <div>
-          <div class="flex items-center space-x-2">
-            <span class="text-xs uppercase font-bold text-cyan-400 tracking-wider">Road Segment Inspector</span>
-            <span id="modal-node-id-badge" class="px-2 py-0.5 rounded text-[11px] font-mono bg-cyan-950 text-cyan-300 border border-cyan-800">Node #14</span>
-          </div>
-          <h3 id="modal-node-title" class="text-lg font-bold text-white mt-1">NH-16 Corridor Arterial Segment</h3>
-          <p id="modal-node-coords" class="text-xs text-gray-400 font-mono">Lat: 20.2645, Lon: 85.8691</p>
+      <div class="pr-8">
+        <div class="flex items-center space-x-2">
+          <span class="text-[10px] uppercase font-semibold text-blue-400 tracking-wider">Segment Inspector</span>
+          <span id="modal-node-id-badge" class="px-1.5 py-0.5 rounded text-[11px] font-mono bg-dark-800 text-slate-300 border border-slate-700">Node #14</span>
         </div>
+        <h3 id="modal-node-title" class="text-base font-semibold text-slate-100 mt-1">Segment</h3>
+        <p id="modal-node-coords" class="text-xs text-slate-400 font-mono">Lat: 20.2645, Lon: 85.8691</p>
       </div>
 
-      <!-- Road Specs Grid -->
       <div class="grid grid-cols-4 gap-2 text-center text-xs">
-        <div class="bg-gray-900/80 p-2 rounded-lg border border-gray-800">
-          <span class="text-gray-400 block text-[10px]">Road Class</span>
-          <span id="modal-node-type" class="font-bold text-white">trunk</span>
+        <div class="bg-dark-950 p-2 rounded-md border border-slate-800/80">
+          <span class="text-slate-400 block text-[10px]">Road Class</span>
+          <span id="modal-node-type" class="font-semibold text-slate-100">trunk</span>
         </div>
-        <div class="bg-gray-900/80 p-2 rounded-lg border border-gray-800">
-          <span class="text-gray-400 block text-[10px]">Segment Length</span>
-          <span id="modal-node-length" class="font-bold text-white font-mono">1,277 m</span>
+        <div class="bg-dark-950 p-2 rounded-md border border-slate-800/80">
+          <span class="text-slate-400 block text-[10px]">Length</span>
+          <span id="modal-node-length" class="font-semibold text-slate-100 font-mono tabular-nums">1,277 m</span>
         </div>
-        <div class="bg-gray-900/80 p-2 rounded-lg border border-gray-800">
-          <span class="text-gray-400 block text-[10px]">Speed Limit</span>
-          <span id="modal-node-speedlimit" class="font-bold text-white font-mono">21.0 km/h</span>
+        <div class="bg-dark-950 p-2 rounded-md border border-slate-800/80">
+          <span class="text-slate-400 block text-[10px]">Speed Limit</span>
+          <span id="modal-node-speedlimit" class="font-semibold text-slate-100 font-mono tabular-nums">21.0 km/h</span>
         </div>
-        <div class="bg-gray-900/80 p-2 rounded-lg border border-gray-800">
-          <span class="text-gray-400 block text-[10px]">Graph Degree</span>
-          <span id="modal-node-degree" class="font-bold text-white font-mono">4 edges</span>
+        <div class="bg-dark-950 p-2 rounded-md border border-slate-800/80">
+          <span class="text-slate-400 block text-[10px]">Degree</span>
+          <span id="modal-node-degree" class="font-semibold text-slate-100 font-mono tabular-nums">4 edges</span>
         </div>
       </div>
 
-      <!-- Time Series Chart: 12h History + 6h Forecast -->
-      <div class="bg-dark-950/70 p-4 rounded-xl border border-gray-800">
+      <div class="bg-dark-950 p-4 rounded-md border border-slate-800/80">
         <div class="flex items-center justify-between mb-2">
-          <span class="text-xs font-bold text-white">12-Hour History + 6-Hour Forecast Comparison</span>
-          <span class="text-[10px] text-cyan-400 font-mono">Ground Truth vs DelhiST-Net vs STGCN</span>
+          <span class="text-xs font-medium text-slate-200">12h History + 6h Forecast</span>
+          <span class="text-[10px] text-slate-400 font-mono">Observed vs DelhiST-Net vs STGCN*</span>
         </div>
         <div class="h-56">
           <canvas id="modal-chart-history-forecast"></canvas>
         </div>
       </div>
 
-      <!-- Regime Probabilities -->
       <div class="space-y-1.5">
-        <span class="text-xs font-bold text-gray-300 block">Current Step Congestion Regime Probabilities</span>
+        <span class="text-xs font-medium text-slate-300 block">Predicted Regime Probabilities</span>
         <div class="grid grid-cols-3 gap-2 text-center text-xs">
-          <div class="p-2 rounded bg-emerald-950/40 border border-emerald-800/40">
+          <div class="p-2 rounded-md bg-dark-950 border border-slate-800/80">
             <span class="text-[10px] text-emerald-400 block">Free-Flow</span>
-            <span id="modal-prob-free" class="font-bold font-mono text-white">82.4%</span>
+            <span id="modal-prob-free" class="font-semibold font-mono text-slate-100 tabular-nums">82.4%</span>
           </div>
-          <div class="p-2 rounded bg-amber-950/40 border border-amber-800/40">
+          <div class="p-2 rounded-md bg-dark-950 border border-slate-800/80">
             <span class="text-[10px] text-amber-400 block">Mild Delay</span>
-            <span id="modal-prob-mild" class="font-bold font-mono text-white">14.1%</span>
+            <span id="modal-prob-mild" class="font-semibold font-mono text-slate-100 tabular-nums">14.1%</span>
           </div>
-          <div class="p-2 rounded bg-rose-950/40 border border-rose-800/40">
-            <span class="text-[10px] text-rose-400 block">Severe Congestion</span>
-            <span id="modal-prob-heavy" class="font-bold font-mono text-white">3.5%</span>
+          <div class="p-2 rounded-md bg-dark-950 border border-slate-800/80">
+            <span class="text-[10px] text-rose-400 block">Severe</span>
+            <span id="modal-prob-heavy" class="font-semibold font-mono text-slate-100 tabular-nums">3.5%</span>
           </div>
+        </div>
+      </div>
+
+      <!-- Adaptive Signal Optimization Advisory -->
+      <div class="p-3 rounded-lg bg-slate-950/90 border border-cyan-500/25 flex items-center justify-between text-xs">
+        <div class="space-y-0.5">
+          <div class="flex items-center space-x-2">
+            <span class="text-[10px] uppercase tracking-wider font-semibold text-cyan-400">Adaptive Signal Recommendation</span>
+            <span id="modal-signal-badge" class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-950/70 text-emerald-300 border border-emerald-800/50">Normal Cycle</span>
+          </div>
+          <p id="modal-signal-plan" class="text-slate-300 text-[11px]">Maintain standard 35s green split; no spillback risk detected.</p>
+        </div>
+        <div class="text-right pl-3 shrink-0">
+          <span class="text-[10px] text-slate-400 block">Suggested Green</span>
+          <span id="modal-signal-green" class="text-base font-bold font-mono text-cyan-300">35s</span>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Help & Guide Modal -->
+  <!-- Guide Modal -->
   <div id="help-modal" class="fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4 hidden">
-    <div class="glass-panel w-full max-w-lg rounded-2xl border border-gray-700 p-6 space-y-4 shadow-2xl relative">
-      <button onclick="closeHelpModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white p-1 rounded-lg bg-gray-800">
-        <i data-lucide="x" class="w-5 h-5"></i>
+    <div class="bg-dark-900 w-full max-w-lg rounded-lg border border-slate-700/80 p-5 space-y-4 shadow-2xl relative">
+      <button onclick="closeHelpModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded bg-dark-800">
+        <i data-lucide="x" class="w-4 h-4"></i>
       </button>
-      <div class="flex items-center space-x-2 text-cyan-400">
-        <i data-lucide="info" class="w-5 h-5"></i>
-        <h3 class="text-base font-bold text-white">How to Present This Demo to Your Teacher</h3>
-      </div>
-      <div class="text-xs text-gray-300 space-y-3 leading-relaxed">
-        <p>1. <strong>Start on the Live Digital Twin:</strong> Show the 700 road segments in Bhubaneswar or 500 in Delhi. Click any node to open the real-time time-series inspector.</p>
-        <p>2. <strong>Demonstrate Horizon Forecasting (+1h to +6h):</strong> Click the forecast horizon pills (+1h .. +6h) or press <em>Play</em> to show spatio-temporal congestion wave propagation.</p>
-        <p>3. <strong>Showcase Dynamic Attention Edges:</strong> Point out the glowing cyan lines. These are non-local spatial correlations learned dynamically by DelhiST-Net as congestion builds.</p>
-        <p>4. <strong>Switch to Monsoon Laboratory:</strong> Move the rainfall slider from 0 mm/h to 15 mm/h to prove that DelhiST-Net explicitly adapts predictions under adverse weather.</p>
-        <p>5. <strong>Use Teacher / Viva Mode:</strong> Use the built-in presentation deck to explain problem formulation, dataset transparency, and defense questions.</p>
+      <h3 class="text-sm font-semibold text-slate-100">Dashboard Guide</h3>
+      <div class="text-xs text-slate-300 space-y-2.5 leading-relaxed">
+        <p><strong class="text-slate-100">1. Digital Twin:</strong> Inspect all 700 Bhubaneswar or 500 Delhi road segments. Click any node to view its 12h history and 6h multi-model forecast.</p>
+        <p><strong class="text-slate-100">2. Horizon Playback:</strong> Step through +1h to +6h horizons or toggle playback to observe spatial wave propagation.</p>
+        <p><strong class="text-slate-100">3. Dynamic Edges:</strong> Toggle the dynamic attention layer to inspect top-k learned spatial links.</p>
+        <p><strong class="text-slate-100">4. Benchmarks &amp; Ablations:</strong> Switch between cities in the top-right header to inspect executed multi-seed tables, paired tests, and manuscript figures.</p>
       </div>
     </div>
   </div>
 
   <!-- Figure Lightbox Modal -->
   <div id="lightbox-modal" class="fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-6 hidden">
-    <div class="glass-panel max-w-4xl max-h-[90vh] rounded-2xl border border-cyan-500/40 p-4 flex flex-col items-center space-y-3 relative">
-      <button onclick="closeLightbox()" class="absolute top-4 right-4 text-gray-400 hover:text-white p-2 rounded-lg bg-gray-800">
-        <i data-lucide="x" class="w-5 h-5"></i>
+    <div class="bg-dark-900 max-w-4xl max-h-[90vh] rounded-lg border border-slate-700/80 p-4 flex flex-col items-center space-y-3 relative">
+      <button onclick="closeLightbox()" class="absolute top-3 right-3 text-slate-400 hover:text-white p-1.5 rounded bg-dark-800">
+        <i data-lucide="x" class="w-4 h-4"></i>
       </button>
-      <h4 id="lightbox-title" class="text-sm font-bold text-white">Paper Figure</h4>
-      <img id="lightbox-img" src="" alt="High-Res Paper Figure" class="max-h-[75vh] object-contain rounded-lg border border-gray-800">
+      <h4 id="lightbox-title" class="text-sm font-semibold text-slate-100">Figure</h4>
+      <img id="lightbox-img" src="" alt="Paper Figure" class="max-h-[75vh] object-contain rounded border border-slate-800">
     </div>
   </div>
 
-  <!-- Application Main Logic -->
   <script src="app.js"></script>
 </body>
 </html>
